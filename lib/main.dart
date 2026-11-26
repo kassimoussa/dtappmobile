@@ -5,6 +5,7 @@ import 'package:dtservices/config/app_config.dart';
 import 'package:dtservices/config/failover_http_client.dart';
 import 'package:dtservices/config/remote_config_service.dart';
 import 'package:dtservices/firebase/notification_service.dart';
+import 'package:dtservices/services/crash_reporting.dart';
 import 'package:dtservices/services/fcm_token_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
@@ -95,6 +96,11 @@ Future<void> _startApp() async {
     await Firebase.initializeApp(
       options: DefaultFirebaseOptions.currentPlatform,
     );
+    // Rapports de plantage : tout ce qui suit est couvert. Depuis que les
+    // journaux sont coupés en release, c'est la seule trace d'un plantage en
+    // production. Messages nettoyés, aucun identifiant utilisateur (voir
+    // crash_reporting.dart).
+    await CrashReporting.init();
     // App Check atteste que les requêtes Firebase (FCM, Remote Config)
     // viennent d'une installation authentique de l'app. Les clés du projet
     // sont publiques par nature — elles partent dans l'APK et l'IPA — donc

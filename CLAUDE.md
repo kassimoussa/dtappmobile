@@ -223,6 +223,14 @@ The app includes sophisticated phone number validation in `PhoneNumberValidator`
 - **App switcher preview**: `AppDelegate` covers the windows in DT blue on `didEnterBackground` (not `willResignActive`, which also fires for Face ID and Control Center) and removes the cover on `didBecomeActive`.
 - **Keychain**: the biometric PIN (`UserSession._secureStorage`) uses `unlocked_this_device`, so it never joins an encrypted backup restored on another iPhone. An existing PIN stays readable and is rewritten under the new setting on the next save.
 
+## Crash reporting (Firebase Crashlytics)
+
+- `CrashReporting.init()` (`lib/services/crash_reporting.dart`) runs right after `Firebase.initializeApp` in `main.dart`. Collection is **off in debug**, on in release; it installs `FlutterError.onError` and `PlatformDispatcher.onError`. Since release logs are silenced, this is the only trace of a production crash.
+- **Never send user data.** No `setUserIdentifier`, no custom key holding personal data. Every message goes through `CrashReporting.scrub` (masks numbers of 6+ digits, tokens, e-mails, PIN/OTP fields, truncates to 300 characters), because exception messages quote URLs (`/air/balance/<msisdn>`) and response fragments. Report a handled error with `CrashReporting.recordError(e, st, fatal: false)`, never through `FirebaseCrashlytics.instance` directly.
+- **Versions go together.** Every FlutterFire plugin pins an exact `firebase-ios-sdk`: upgrade `firebase_core`, `firebase_messaging`, `firebase_remote_config`, `firebase_app_check` and `firebase_crashlytics` in the same `pub upgrade`, otherwise Swift Package Manager fails with "depends on firebase-ios-sdk X and Y". The Crashlytics Gradle plugin 3 needs `google-services` 4.4.1 or later (`android/settings.gradle.kts`).
+- **Symbols.** Android: the Gradle plugin uploads the R8 mapping on every release build (`uploadCrashlyticsMappingFileRelease`, needs the network). iOS: the Run Script phase "Upload Crashlytics Symbols" (Release only, never fails the build, falls back to the default DerivedData for `flutter build ipa`) uploads the dSYMs; it has not been exercised on a real archive yet. Dart stack traces are readable without either.
+- The store declarations (Data safety, App Privacy) and the privacy policy must mention crash reports: see the two publishing guides.
+
 ## Links and cached data
 
 - **Server links** (banners, popups): open them only through `parseWebLink` (`lib/utils/safe_link.dart`): HTTPS only, no credentials in the URL.

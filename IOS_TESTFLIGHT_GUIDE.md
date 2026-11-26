@@ -88,6 +88,20 @@ Puis, au choix :
 ⚠️ Incrémenter le numéro de build dans `pubspec.yaml` à **chaque** upload
 (`version: 1.0.0+1` → `+2` → `+3`…). Traitement côté Apple : ~10-30 min.
 
+**Symboles Crashlytics.** La phase de build « Upload Crashlytics Symbols » envoie les dSYM à
+Firebase pendant l'archivage (Release seulement). Elle ne fait jamais échouer le build : en cas
+de problème elle écrit un avertissement `warning: … Crashlytics …` dans le journal de build.
+Si cet avertissement apparaît, ou si un plantage iOS s'affiche sans noms de fonctions dans la
+console Firebase, envoyer les symboles à la main avec l'outil fourni par le SDK (présent dans le
+DerivedData de Xcode après un build) :
+
+```bash
+~/Library/Developer/Xcode/DerivedData/Runner-*/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/upload-symbols \
+  -gsp ios/Runner/GoogleService-Info.plist -p ios build/ios/archive/Runner.xcarchive/dSYMs
+```
+
+Cette phase n'a pas encore été vérifiée sur un vrai archivage : contrôler au premier envoi.
+
 ## Étape 8 — Distribuer dans TestFlight
 
 Onglet **TestFlight** de la fiche app :
@@ -127,6 +141,14 @@ Les builds TestFlight expirent après 90 jours.
   de débit, puis supprimer les deux exceptions), soit les expliquer dans les notes de review.
 - **Politique de confidentialité** : URL publique exigée dans App Store Connect, ainsi que le
   questionnaire « App Privacy » (numéro de téléphone, contacts, position, jeton de notification).
+- **Rapports de plantage (Crashlytics)** à ajouter au questionnaire « App Privacy » : le SDK collecte
+  d'office les traces de pile et l'état de l'application au moment d'un plantage, ainsi que des
+  informations sur l'appareil et le système. Le code n'envoie aucun identifiant utilisateur et
+  nettoie les messages. Référence : section « FirebaseCrashlytics » de
+  <https://firebase.google.com/docs/ios/app-store-data-collection>. Cette page ne dit pas quelles
+  catégories Apple cocher : le rapprochement probable est « Données de plantage » (Diagnostics),
+  non liées à l'identité, mais à confirmer par vous. Mentionner aussi les plantages dans la
+  politique de confidentialité.
 - **Suppression de compte** : Apple (règle 5.1.1(v)) l'exige pour les apps qui permettent de
   créer un compte. À valider avec Djibouti Telecom (connexion par numéro + OTP, profil, PIN).
 - **App Check** : `Runner.entitlements` n'a pas l'entitlement App Attest

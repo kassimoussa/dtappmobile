@@ -203,6 +203,7 @@
 				3B06AD1E1E4923F5004D2608 /* Thin Binary */,
 				D5B85E59FD2C3EE3B71C958C /* [CP] Embed Pods Frameworks */,
 				730FB34BAD8BDCF82E59FBD9 /* [CP] Copy Pods Resources */,
+				C7A5E1D2F3B4A5968778C9D0 /* Upload Crashlytics Symbols */,
 			);
 			buildRules = (
 			);
@@ -388,6 +389,23 @@
 			shellPath = /bin/sh;
 			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-Runner/Pods-Runner-frameworks.sh\"\n";
 			showEnvVarsInLog = 0;
+		};
+		C7A5E1D2F3B4A5968778C9D0 /* Upload Crashlytics Symbols */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+				"${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}/Contents/Resources/DWARF/${TARGET_NAME}",
+				"$(SRCROOT)/$(BUILT_PRODUCTS_DIR)/$(INFOPLIST_PATH)",
+			);
+			name = "Upload Crashlytics Symbols";
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# Envoie les symboles (dSYM) a Crashlytics pour lire les plantages natifs iOS.\n# Release seulement. Ne fait jamais echouer le build : un probleme ici donne un\n# avertissement, pas un archivage rate.\nif [ \"${CONFIGURATION}\" != \"Release\" ]; then\n  exit 0\nfi\n# Archive Xcode / Xcode Cloud : les paquets Swift sont dans le meme DerivedData\n# que BUILD_DIR.\nCRASHLYTICS_RUN=\"${BUILD_DIR%/Build/*}/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/run\"\nif [ ! -f \"${CRASHLYTICS_RUN}\" ]; then\n  # `flutter build ipa` : BUILD_DIR est dans build/ios, les paquets restent dans\n  # le DerivedData par defaut de Xcode.\n  CRASHLYTICS_RUN=$(ls -td \"${HOME}\"/Library/Developer/Xcode/DerivedData/Runner-*/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/run 2>/dev/null | head -1)\nfi\nif [ -n \"${CRASHLYTICS_RUN}\" ] && [ -f \"${CRASHLYTICS_RUN}\" ]; then\n  \"${CRASHLYTICS_RUN}\" || echo \"warning: l'envoi des symboles Crashlytics a echoue\"\nelse\n  echo \"warning: script Crashlytics introuvable, symboles non envoyes\"\nfi\nexit 0\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 

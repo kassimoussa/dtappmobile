@@ -61,6 +61,10 @@ flutter build appbundle --release
 
 Résultat : `build/app/outputs/bundle/release/app-release.aab`.
 
+Ce build envoie aussi à **Firebase Crashlytics** le fichier de correspondance R8
+(`uploadCrashlyticsMappingFileRelease`) : il faut donc du réseau, et il n'a lieu qu'en release.
+Sans lui, les plantages natifs s'affichent avec des noms de classes illisibles.
+
 **Vérifier la signature avant d'envoyer** — le propriétaire (`Owner`) ne doit PAS être « Android Debug » :
 (`-J-Duser.language=en` est nécessaire : avec Java 24 et un système en français, `keytool` plante à
 l'affichage d'un certificat avec `MissingFormatArgumentException`.)
@@ -87,6 +91,15 @@ keytool -J-Duser.language=en -printcert -jarfile build/app/outputs/bundle/releas
 - **Sécurité des données (Data safety)** : l'app manipule le numéro de téléphone, les contacts
   (`READ_CONTACTS`), la position (carte des agences), un jeton de notification et des données
   de transaction. À déclarer fidèlement, en cohérence avec la politique de confidentialité.
+- **Rapports de plantage (Crashlytics)** : l'app envoie à Google, en cas de plantage, ce que le SDK
+  collecte d'office : traces de pile, état de l'application, métadonnées de l'appareil au moment
+  du plantage et un identifiant d'installation Crashlytics (UUID). Le code n'ajoute **aucun
+  identifiant utilisateur** ni clé personnalisée, et nettoie les messages d'erreur (numéros,
+  codes, jetons) avant l'envoi. Référence officielle à relire en remplissant le formulaire :
+  section « Crashlytics » de <https://firebase.google.com/docs/android/play-data-disclosure>.
+  Le rattachement exact aux catégories du formulaire (journaux de plantage, diagnostics,
+  identifiants d'appareil) est de votre responsabilité : la page de Firebase liste les
+  données, pas les cases à cocher. Reprendre aussi ce point dans la politique de confidentialité.
 - **Suppression de compte** : Google exige, pour les apps qui permettent de créer un compte,
   un moyen de supprimer le compte (dans l'app et par une URL web). À valider avec
   Djibouti Telecom : la connexion se fait par numéro + OTP, avec profil et PIN.
