@@ -1,10 +1,10 @@
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../models/banner.dart';
 import '../services/banner_service.dart';
 import '../constants/app_theme.dart';
+import '../utils/external_link.dart';
 import '../utils/responsive_size.dart';
 import '../utils/safe_link.dart';
 
@@ -68,16 +68,10 @@ class _BannerSliderState extends State<BannerSlider> {
   }
 
   Future<void> _onBannerTap(PromoBanner banner) async {
-    // Le lien vient du serveur : HTTPS seulement (voir parseWebLink). Pas de
-    // canLaunchUrl : sur Android 11+ il répond « non » faute de déclaration
-    // <queries>, alors que launchUrl ouvre bien le navigateur.
+    // Le lien vient du serveur : HTTPS seulement (voir parseWebLink).
     final uri = parseWebLink(banner.link);
     if (uri == null) return;
-    try {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
-    } catch (e) {
-      debugPrint('Bannière : ouverture du lien impossible ($e)');
-    }
+    await openExternalLink(uri);
   }
 
   @override

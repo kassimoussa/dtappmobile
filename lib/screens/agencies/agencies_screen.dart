@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../constants/app_theme.dart';
 import '../../models/agency.dart';
 import '../../services/agency_service.dart';
+import '../../utils/external_link.dart';
 import '../../utils/responsive_size.dart';
 import '../../generated/l10n/app_localizations.dart';
 import 'maplibre_agencies_map.dart';
@@ -672,15 +673,15 @@ class _AgenciesScreenState extends State<AgenciesScreen> {
 
     // S'assurer qu'on a un numéro à 8 chiffres
     if (cleanNumber.length == 8) {
-      final Uri phoneUri = Uri(scheme: 'tel', path: cleanNumber);
-      if (await canLaunchUrl(phoneUri)) {
-        await launchUrl(phoneUri);
-      } else {
-        if (mounted) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text(l10n.launchPhoneError)));
-        }
+      // Sans canLaunchUrl (voir openExternalLink) : sur Android 11+ il
+      // répondait « non » et l'appel ne partait jamais.
+      final launched = await openExternalLink(
+        Uri(scheme: 'tel', path: cleanNumber),
+      );
+      if (!launched && mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(l10n.launchPhoneError)));
       }
     } else {
       if (mounted) {

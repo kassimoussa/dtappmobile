@@ -225,7 +225,8 @@ The app includes sophisticated phone number validation in `PhoneNumberValidator`
 
 ## Links and cached data
 
-- **Server links** (banners, popups): open them only through `parseWebLink` (`lib/utils/safe_link.dart`): HTTPS only, no credentials in the URL. Use `launchUrl` without `canLaunchUrl`, which answers "no" on Android 11+ without `<queries>`.
+- **Server links** (banners, popups): open them only through `parseWebLink` (`lib/utils/safe_link.dart`): HTTPS only, no credentials in the URL.
+- **Opening any external link** (web, `tel:`): use `openExternalLink` (`lib/utils/external_link.dart`), never `canLaunchUrl` first. On Android 11+ `canLaunchUrl` answers "no" for a scheme the manifest does not declare in `<queries>`, so the call or the page silently never opens. `openExternalLink` never throws and returns `false` when nothing opened.
 - **Responses cached on disk** (TopUp balances/packages, active forfaits): their key prefixes live in `PersistedApiCache` (`lib/services/persisted_api_cache.dart`), and `UserSession.clearSession` / `clearAllData` erase them. A new persisted cache must take its prefix from there.
 
 ## Performance Optimization

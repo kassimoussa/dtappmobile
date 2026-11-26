@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../models/popup.dart';
 import '../services/popup_service.dart';
 import '../constants/app_theme.dart';
+import '../utils/external_link.dart';
 import '../utils/responsive_size.dart';
 import '../utils/safe_link.dart';
 
@@ -119,14 +119,9 @@ class PromoPopupDialog {
   }
 
   static Future<void> _onTap(BuildContext context, PromoPopup popup) async {
-    // Lien venu du serveur : HTTPS seulement (voir parseWebLink), sans
-    // canLaunchUrl qui répond « non » sur Android 11+ faute de <queries>.
+    // Lien venu du serveur : HTTPS seulement (voir parseWebLink).
     final uri = parseWebLink(popup.link);
     if (uri == null) return;
-    try {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
-    } catch (e) {
-      debugPrint('Popup : ouverture du lien impossible ($e)');
-    }
+    await openExternalLink(uri);
   }
 }
