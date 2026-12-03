@@ -1,5 +1,5 @@
 // lib/screens/topup/balance_inquiry_screen.dart
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:dtservices/widgets/glass_app_bar.dart';
 
 import '../../../constants/app_theme.dart';

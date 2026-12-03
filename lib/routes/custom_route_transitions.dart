@@ -1,5 +1,5 @@
 // lib/routes/custom_route_transitions.dart
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Classe utilitaire contenant toutes les animations de transition de page personnalisées
 class CustomRouteTransitions {

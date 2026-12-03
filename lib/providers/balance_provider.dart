@@ -1,5 +1,5 @@
 // lib/providers/balance_provider.dart
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../firebase/notification_service.dart';
 import '../services/balance_service.dart';
 import '../services/user_session.dart';

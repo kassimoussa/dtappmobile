@@ -1,7 +1,7 @@
 import 'package:dtservices/generated/l10n/app_localizations.dart';
 import 'package:dtservices/models/forfait_actif2.dart';
 import 'package:dtservices/widgets/cards/forfait_actif_card2.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Les tests dessinent le texte avec une police aux lettres carrées, bien plus

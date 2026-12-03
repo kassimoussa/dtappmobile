@@ -1,5 +1,5 @@
 // lib/screens/core/main_screen.dart
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../constants/app_theme.dart';

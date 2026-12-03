@@ -1,5 +1,5 @@
 // lib/screens/auth/pin/pin_setup_screen.dart
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../../constants/app_theme.dart';
 import '../../../utils/responsive_size.dart';

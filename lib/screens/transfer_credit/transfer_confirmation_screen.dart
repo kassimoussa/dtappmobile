@@ -9,7 +9,7 @@ import 'package:dtservices/services/biometric_auth_service.dart';
 import 'package:dtservices/services/user_session.dart';
 import 'package:dtservices/enums/payment_auth_method.dart';
 import 'package:dtservices/utils/responsive_size.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../generated/l10n/app_localizations.dart';
 import '../../providers/auth_provider.dart';

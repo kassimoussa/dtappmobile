@@ -8,7 +8,7 @@ import 'package:dtservices/screens/core/main_screen.dart';
 import 'package:dtservices/utils/receipt.dart';
 import 'package:dtservices/utils/responsive_size.dart';
 import 'package:dtservices/widgets/dt_button.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'dart:async';
 import '../../generated/l10n/app_localizations.dart';

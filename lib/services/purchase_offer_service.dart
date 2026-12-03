@@ -3,7 +3,7 @@ import 'package:dtservices/config/app_config.dart';
 // lib/services/purchase_offer_service.dart
 import 'dart:convert';
 import 'package:http/http.dart' as http;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'user_session.dart';
 
 /// Service pour l'achat d'offres

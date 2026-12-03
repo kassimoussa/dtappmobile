@@ -1,5 +1,5 @@
 // lib/widgets/staggered_text.dart
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Affiche [text] lettre par lettre : chaque caractère apparaît en fondu en
 /// remontant légèrement, avec un petit décalage sur le précédent.

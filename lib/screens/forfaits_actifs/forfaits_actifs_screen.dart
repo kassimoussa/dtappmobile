@@ -7,7 +7,7 @@ import 'package:dtservices/services/forfait_actif_service.dart';
 import 'package:dtservices/services/forfait_reminder_planner.dart';
 import 'package:dtservices/services/forfait_reminder_service.dart';
 import 'package:dtservices/widgets/cards/forfait_actif_card2.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../constants/app_theme.dart';
 import '../../routes/custom_route_transitions.dart';

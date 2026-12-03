@@ -13,7 +13,7 @@ import 'package:dtservices/utils/responsive_size.dart';
 import 'package:dtservices/utils/validity_translator.dart';
 import 'package:dtservices/enums/purchase_enums.dart';
 import 'package:dtservices/enums/payment_auth_method.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'forfait_success_screen.dart';
 import '../../generated/l10n/app_localizations.dart';

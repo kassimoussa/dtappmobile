@@ -4,7 +4,7 @@ import 'package:dtservices/extensions/color_extensions.dart';
 import 'package:dtservices/routes/custom_route_transitions.dart';
 import 'package:dtservices/utils/responsive_size.dart';
 import 'package:dtservices/enums/purchase_enums.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'forfaits_screen.dart';
 import '../../generated/l10n/app_localizations.dart';
 

@@ -1,5 +1,5 @@
 // lib/widgets/activity_detail_sheet.dart
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../constants/app_theme.dart';
 import '../utils/responsive_size.dart';
 import '../models/activity.dart';

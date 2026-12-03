@@ -7,7 +7,7 @@ import 'package:dtservices/screens/achat_forfait/forfait_categories_screen.dart'
 import 'package:dtservices/utils/responsive_size.dart';
 import 'package:dtservices/widgets/phone_number_selector.dart';
 import 'package:dtservices/enums/purchase_enums.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../generated/l10n/app_localizations.dart';
 
 class ForfaitRecipientScreen extends StatefulWidget {

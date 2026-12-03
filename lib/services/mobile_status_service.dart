@@ -2,7 +2,7 @@ import 'package:dtservices/config/app_config.dart';
 // lib/services/mobile_status_service.dart
 import 'dart:convert';
 import 'package:http/http.dart' as http;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Service pour vérifier le statut d'un numéro mobile
 /// Utilise l'endpoint /api/mobile/check-status

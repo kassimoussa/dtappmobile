@@ -1,5 +1,5 @@
 // lib/screens/core/search_screen.dart
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:dtservices/screens/achat_forfait/forfait_recipient_screen.dart';
 import 'package:dtservices/screens/forfaits_actifs/forfaits_actifs_screen.dart';
 import 'package:dtservices/screens/transfer_credit/transfer_input_screen.dart';

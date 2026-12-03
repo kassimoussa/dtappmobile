@@ -1,5 +1,5 @@
 // lib/widgets/seasonal_banner_strip.dart
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../constants/app_theme.dart';
 import '../models/seasonal_event.dart';

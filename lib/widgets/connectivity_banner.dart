@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'package:connectivity_plus/connectivity_plus.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Enveloppe l'app et affiche une bannière rouge en haut quand il n'y a
 /// pas de connexion. Disparaît automatiquement dès que la connexion revient.

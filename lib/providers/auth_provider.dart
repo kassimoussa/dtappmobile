@@ -1,7 +1,7 @@
 // lib/providers/auth_provider.dart
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../services/notification_store.dart';
 import '../services/otp_rate_limiter.dart';
 import '../services/user_session.dart';

@@ -7,7 +7,7 @@ import 'package:dtservices/services/offers_service.dart';
 import 'package:dtservices/utils/responsive_size.dart';
 import 'package:dtservices/enums/purchase_enums.dart';
 import 'package:dtservices/widgets/cards/forfait_card.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../generated/l10n/app_localizations.dart';
 
