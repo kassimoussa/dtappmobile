@@ -6,9 +6,9 @@ import 'package:dtservices/screens/topup/recharge/topup_recharge_screen.dart';
 import 'package:dtservices/screens/topup/recharge/topup_recharge_success_screen.dart';
 import 'package:dtservices/utils/responsive_size.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_localizations/flutter_localizations.dart'
+    show GlobalWidgetsLocalizations;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 /// Solde fixe, pour ne pas dépendre de l'API ni de la session.

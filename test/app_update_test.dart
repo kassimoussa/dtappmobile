@@ -4,9 +4,9 @@ import 'package:dtservices/services/app_update_service.dart';
 import 'package:dtservices/utils/responsive_size.dart';
 import 'package:dtservices/widgets/dialogs/app_update_dialog.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_localizations/flutter_localizations.dart'
+    show GlobalWidgetsLocalizations;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 // ignore: depend_on_referenced_packages
 import 'package:url_launcher_platform_interface/link.dart';

@@ -6,6 +6,9 @@ import 'package:dtservices/models/activity.dart';
 import 'package:dtservices/utils/receipt.dart';
 import 'package:dtservices/utils/receipt_image.dart';
 import 'package:dtservices/widgets/activity_detail_sheet.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter_localizations/flutter_localizations.dart'
+    show GlobalWidgetsLocalizations;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -134,7 +137,15 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           locale: const Locale('fr'),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          // Liste explicite, pas AppLocalizations.localizationsDelegates : avec
+          // Flutter 3.50 la liste générée fournit encore les traductions de
+          // flutter_localizations, que le MaterialApp de material_ui ignore.
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
             body: ActivityDetailSheet(
