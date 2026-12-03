@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../enums/payment_auth_method.dart';
+import 'persisted_api_cache.dart';
 import 'profile_cache.dart';
 
 /// Service pour gérer la session utilisateur
@@ -265,6 +266,10 @@ class UserSession {
     // Conserver _lastUsedPhoneKey pour pré-remplir le champ de connexion
     // Conserver les préférences utilisateur (biométrie par numéro, _isPinEnabledKey, _isOtpEnabledKey)
 
+    // Soldes, packages et forfaits gardés sur disque : liés à la ligne de la
+    // session qui se termine.
+    await PersistedApiCache.clear(prefs);
+
     // Réinitialiser le cache
     _cachedPhoneNumber = null;
     _cachedIsAuthenticated = false;
@@ -291,6 +296,7 @@ class UserSession {
     // await prefs.remove('$_isBiometricEnabledPrefix<phoneNumber>');
     // await prefs.remove(_isPinEnabledKey);
     // await prefs.remove(_isOtpEnabledKey);
+    await PersistedApiCache.clear(prefs);
 
     // Réinitialiser tout le cache
     _cachedPhoneNumber = null;
@@ -387,6 +393,14 @@ class UserSession {
 
   static const _secureStorage = FlutterSecureStorage(
     aOptions: AndroidOptions(encryptedSharedPreferences: true),
+    // iOS : « cet appareil seulement ». Par défaut le PIN rejoindrait les
+    // sauvegardes chiffrées et suivrait l'utilisateur sur un autre iPhone ;
+    // ici il reste sur celui où il a été saisi. La lecture d'un PIN déjà
+    // enregistré sous l'ancien réglage continue de fonctionner, et le plugin
+    // le réécrit sous le nouveau à la prochaine sauvegarde.
+    iOptions: IOSOptions(
+      accessibility: KeychainAccessibility.unlocked_this_device,
+    ),
   );
 
   static const String _securePinPrefix = 'secure_pin_';

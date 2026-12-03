@@ -85,7 +85,7 @@ Custom responsive sizing system in `ResponsiveSize` (`lib/utils/responsive_size.
 
 #### API Integration Architecture
 - **Base URL Configuration**: l'adresse du backend est résolue **à l'exécution**, jamais figée à la compilation. `AppConfig.baseUrl` (`lib/config/app_config.dart`) est un getter ; ne jamais redéclarer une URL backend en `static const`. Trois niveaux, du plus prioritaire au plus faible :
-  1. **Firebase Remote Config** — paramètre `api_base_url` (origine sans `/api`), lu par `RemoteConfigService` (`lib/config/remote_config_service.dart`) après l'init Firebase dans `main.dart`. Permet de déplacer le backend **sans republier l'app** ; la valeur est persistée en `SharedPreferences` donc elle survit à un démarrage hors ligne, et une valeur invalide est ignorée. Mises à jour temps réel activées (Android/iOS).
+  1. **Firebase Remote Config** — paramètre `api_base_url` (origine sans `/api`), lu par `RemoteConfigService` (`lib/config/remote_config_service.dart`) après l'init Firebase dans `main.dart`. Permet de déplacer le backend **sans republier l'app** ; la valeur est persistée en `SharedPreferences` donc elle survit à un démarrage hors ligne, et une valeur invalide est ignorée. Mises à jour temps réel activées (Android/iOS). **Hôtes acceptés** (`AppConfig.isAllowedBackendHost`) : `mydtapp.djiboutitelecom.dj`, `196.201.193.252` et tout sous-domaine de `djiboutitelecom.dj` ; le HTTP en clair n'est accepté que vers l'IP. Tout autre hôte est refusé, y compris au rechargement de la valeur mémorisée : c'est ce qui empêche une publication Remote Config malveillante de détourner jetons, OTP et PIN. Déplacer le backend hors de ce périmètre exige une nouvelle version de l'app.
   2. **Hôte appris** — `AppConfig.init()` restaure le dernier hôte joignable puis sonde ; `BackendFailoverClient` (`lib/config/failover_http_client.dart`, branché via `runWithClient` dans `main.dart`) aligne chaque requête backend sur l'origine active et la rejoue sur l'hôte de secours en cas d'échec réseau. La bascule se fait **entre `mydtapp.djiboutitelecom.dj` et `196.201.193.252`, toujours en HTTPS** : elle contourne une panne DNS, jamais le chiffrement.
   3. **Valeurs compilées** — `https://mydtapp.djiboutitelecom.dj` par défaut, `https://196.201.193.252` en secours (les deux servent le même backend, chacun avec un certificat valide).
   ⚠️ **Échéances de certificats** — depuis le retrait de `_TrustAllCerts`, l'app valide réellement les certificats : le domaine expire le **30/01/2027**, et l'IP porte un Let's Encrypt **de 6 jours** dépendant de son renouvellement automatique. Une expiration casse l'app ou fait disparaître le filet de secours.
@@ -212,11 +212,21 @@ The app includes sophisticated phone number validation in `PhoneNumberValidator`
 
 ### Android
 - **OTP auto-fill**: uses the SMS Retriever API (`sms_autofill`), which needs **no** SMS permission. Do not add `READ_SMS` / `RECEIVE_SMS` back: Google Play reserves them for default SMS apps. The SMS must end with the app signature hash, which depends on the signing key (see `ANDROID_PLAY_STORE_GUIDE.md`).
-- **Release signing**: `android/key.properties` (git-ignored) is required; without it the release build falls back to the debug key, which Google Play rejects.
+  The plugin registers its own receiver at runtime (`listenForCode`): do not declare a `SMS_RETRIEVED` `<receiver>` in the manifest (the old `SmsAutoFillReceiver` class does not exist).
+- **Release signing**: `android/key.properties` (git-ignored) is required. Without it `bundleRelease` **fails on purpose** (the debug key is committed, so public); `assembleRelease` / `flutter run --release` still fall back to the debug key, with a warning, for local tests only.
+- **Backups**: `android:allowBackup="false"`. The session token and the secure PIN must not leave the device, and an encrypted-preferences file restored on another phone cannot be decrypted anyway (the Keystore key does not follow).
+- **Recents preview**: `MainActivity` hides the screen capture shown in the recent apps list (`setRecentsScreenshotEnabled(false)` on Android 13+, `FLAG_SECURE` set in `onPause` before). The user's own screenshots stay allowed; blocking them too would be a one-line `FLAG_SECURE` in `onCreate`, a product decision.
 
 ### iOS
 - **SMS Integration**: Uses native iOS SMS handling
 - **Privacy Permissions**: Proper permission handling for contacts and SMS
+- **App switcher preview**: `AppDelegate` covers the windows in DT blue on `didEnterBackground` (not `willResignActive`, which also fires for Face ID and Control Center) and removes the cover on `didBecomeActive`.
+- **Keychain**: the biometric PIN (`UserSession._secureStorage`) uses `unlocked_this_device`, so it never joins an encrypted backup restored on another iPhone. An existing PIN stays readable and is rewritten under the new setting on the next save.
+
+## Links and cached data
+
+- **Server links** (banners, popups): open them only through `parseWebLink` (`lib/utils/safe_link.dart`): HTTPS only, no credentials in the URL. Use `launchUrl` without `canLaunchUrl`, which answers "no" on Android 11+ without `<queries>`.
+- **Responses cached on disk** (TopUp balances/packages, active forfaits): their key prefixes live in `PersistedApiCache` (`lib/services/persisted_api_cache.dart`), and `UserSession.clearSession` / `clearAllData` erase them. A new persisted cache must take its prefix from there.
 
 ## Performance Optimization
 

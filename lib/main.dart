@@ -17,6 +17,7 @@ import 'generated/l10n/app_localizations.dart';
 import 'screens/auth/splash_screen.dart';
 import 'screens/auth/login_screen.dart';
 import 'widgets/connectivity_banner.dart';
+import 'utils/release_logging.dart';
 import 'utils/responsive_size.dart';
 import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -30,6 +31,10 @@ import 'services/user_session.dart';
 import 'package:dtservices/constants/app_theme.dart';
 
 Future<void> main() async {
+  // En premier : rien ne doit être écrit dans les journaux d'une version
+  // release (jetons, OTP, corps de réponses). Voir release_logging.dart.
+  silenceDebugPrintInRelease();
+
   // Tous les appels HTTP de l'app (ApiClient comme http.get/post directs)
   // passent par le client à bascule : si le domaine devient injoignable, les
   // requêtes repartent sur l'IP du même backend, toujours en HTTPS.
@@ -71,7 +76,13 @@ Future<void> _startApp() async {
       providers: [
         ChangeNotifierProvider(create: (_) => AuthProvider()),
         ChangeNotifierProvider(create: (_) => BalanceProvider()),
-        ChangeNotifierProvider(create: (_) => TopUpProvider()),
+        // « Ma ligne » suit la session de l'app : la vérification du PIN de la
+        // ligne tombe à la déconnexion, à l'expiration ou au changement de compte.
+        ChangeNotifierProxyProvider<AuthProvider, TopUpProvider>(
+          create: (_) => TopUpProvider(),
+          update: (_, auth, topUp) =>
+              (topUp ?? TopUpProvider())..bindSession(auth.sessionToken),
+        ),
         ChangeNotifierProvider(create: (_) => TransactionProvider()),
         ChangeNotifierProvider(create: (_) => LanguageProvider()),
       ],
