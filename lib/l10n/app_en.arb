@@ -204,6 +204,7 @@
     "packageLabel": "Package",
     "newBalance": "New Balance",
     "purchaseError": "Error during purchase",
+    "purchaseOutcomeUnknown": "The connection dropped before the answer: the purchase may have gone through. Check your balance or history before trying again.",
     "refillTitle": "Credit Refill",
     "refillGiftTitle": "Gift Refill",
     "refillMyCredit": "Refill My Credit",

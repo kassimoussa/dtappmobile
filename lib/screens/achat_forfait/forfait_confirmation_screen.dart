@@ -21,6 +21,7 @@ import '../../providers/auth_provider.dart';
 import '../../providers/balance_provider.dart';
 import '../../providers/transaction_provider.dart';
 import '../../widgets/pin_verification_bottom_sheet.dart';
+import '../../widgets/screen_snack_bars.dart';
 
 class ForfaitConfirmationScreen extends StatefulWidget {
   final Forfait forfait;
@@ -44,7 +45,7 @@ class ForfaitConfirmationScreen extends StatefulWidget {
 }
 
 class _ForfaitConfirmationScreenState extends State<ForfaitConfirmationScreen>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, ScreenSnackBars {
   bool _isLoading = false;
   String? _userPhoneNumber;
   late AnimationController _animationController;
@@ -218,11 +219,14 @@ class _ForfaitConfirmationScreenState extends State<ForfaitConfirmationScreen>
           );
         }
       }
+    } on PurchaseFailed catch (e) {
+      // Refus connu (numéro suspendu, solde…) : le message du serveur, tel
+      // quel, et non une « erreur de connexion ».
+      if (mounted) _showErrorMessage(e.message);
     } catch (e) {
+      // Coupure ou réponse illisible : l'achat a pu passer côté serveur.
       if (mounted) {
-        _showErrorMessage(
-          '${AppLocalizations.of(context)!.connectionError2}: ${e.toString().replaceAll('Exception: ', '')}',
-        );
+        _showErrorMessage(AppLocalizations.of(context)!.purchaseOutcomeUnknown);
       }
     } finally {
       if (mounted) {
@@ -234,36 +238,8 @@ class _ForfaitConfirmationScreenState extends State<ForfaitConfirmationScreen>
   }
 
   void _showErrorMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Row(
-          children: [
-            const Icon(Icons.error_outline, color: Colors.white),
-            SizedBox(width: ResponsiveSize.getWidth(AppTheme.spacingS)),
-            Expanded(
-              child: Text(
-                message,
-                style: TextStyle(
-                  fontSize: ResponsiveSize.getFontSize(14),
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ),
-          ],
-        ),
-        backgroundColor: Colors.red[600],
-        duration: const Duration(seconds: 1),
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(ResponsiveSize.getWidth(8)),
-        ),
-        action: SnackBarAction(
-          label: AppLocalizations.of(context)!.retry,
-          textColor: Colors.white,
-          onPressed: _confirmerAchat,
-        ),
-      ),
-    );
+    // Sans « Réessayer » et retiré si l'écran se ferme : voir errorSnackBar.
+    showScreenSnackBar(errorSnackBar(message));
   }
 
   @override

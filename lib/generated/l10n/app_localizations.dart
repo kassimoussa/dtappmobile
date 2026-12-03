@@ -1190,6 +1190,12 @@ abstract class AppLocalizations {
   /// **'Erreur lors de l\'achat'**
   String get purchaseError;
 
+  /// No description provided for @purchaseOutcomeUnknown.
+  ///
+  /// In fr, this message translates to:
+  /// **'La connexion s\'est coupée avant la réponse : l\'achat a peut-être abouti. Vérifiez votre solde ou votre historique avant de réessayer.'**
+  String get purchaseOutcomeUnknown;
+
   /// No description provided for @refillTitle.
   ///
   /// In fr, this message translates to:

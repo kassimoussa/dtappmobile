@@ -2,6 +2,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:dtservices/widgets/dt_button.dart';
 import 'package:dtservices/widgets/glass_app_bar.dart';
+import 'package:dtservices/widgets/screen_snack_bars.dart';
 import 'package:provider/provider.dart';
 
 import '../../../constants/app_theme.dart';
@@ -41,7 +42,7 @@ class TopUpPackageConfirmationScreen extends StatefulWidget {
 
 class _TopUpPackageConfirmationScreenState
     extends State<TopUpPackageConfirmationScreen>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, ScreenSnackBars {
   bool _isLoading = false;
   late AnimationController _animationController;
   late Animation<double> _scaleAnimation;
@@ -191,16 +192,14 @@ bool _isSubscription() {
       debugPrint('TopUp - Erreur souscription: $e');
 
       if (mounted) {
-        String errorMessage = l10n.connectionError;
-
-        if (e is TopUpException) {
-          errorMessage = e.message;
+        // statusCode 0 : coupure ou délai dépassé, la souscription a pu
+        // passer côté serveur. Toute autre TopUpException est une réponse
+        // claire du serveur, affichée telle quelle.
+        if (e is TopUpException && e.statusCode != 0) {
+          _showErrorMessage(e.message);
         } else {
-          errorMessage =
-              '${l10n.unexpectedError}: ${e.toString().replaceAll('Exception: ', '')}';
+          _showErrorMessage(l10n.purchaseOutcomeUnknown);
         }
-
-        _showErrorMessage(errorMessage);
       }
     } finally {
       if (mounted) {
@@ -212,36 +211,8 @@ bool _isSubscription() {
   }
 
   void _showErrorMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Row(
-          children: [
-            const Icon(Icons.error_outline, color: Colors.white),
-            SizedBox(width: ResponsiveSize.getWidth(8)),
-            Expanded(
-              child: Text(
-                message,
-                style: TextStyle(
-                  fontSize: ResponsiveSize.getFontSize(14),
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ),
-          ],
-        ),
-        backgroundColor: Colors.red[600],
-        duration: const Duration(seconds: 4),
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(ResponsiveSize.getWidth(8)),
-        ),
-        action: SnackBarAction(
-          label: AppLocalizations.of(context)!.retry,
-          textColor: Colors.white,
-          onPressed: _confirmerAchat,
-        ),
-      ),
-    );
+    // Sans « Réessayer » et retiré si l'écran se ferme : voir errorSnackBar.
+    showScreenSnackBar(errorSnackBar(message));
   }
 
   @override

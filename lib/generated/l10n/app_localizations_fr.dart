@@ -605,6 +605,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get purchaseError => 'Erreur lors de l\'achat';
 
   @override
+  String get purchaseOutcomeUnknown =>
+      'La connexion s\'est coupée avant la réponse : l\'achat a peut-être abouti. Vérifiez votre solde ou votre historique avant de réessayer.';
+
+  @override
   String get refillTitle => 'Recharge de crédit';
 
   @override

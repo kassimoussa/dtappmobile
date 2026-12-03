@@ -598,6 +598,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get purchaseError => 'Error during purchase';
 
   @override
+  String get purchaseOutcomeUnknown =>
+      'The connection dropped before the answer: the purchase may have gone through. Check your balance or history before trying again.';
+
+  @override
   String get refillTitle => 'Credit Refill';
 
   @override

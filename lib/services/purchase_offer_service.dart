@@ -7,6 +7,20 @@ import 'package:material_ui/material_ui.dart';
 import 'user_session.dart';
 
 /// Service pour l'achat d'offres
+/// L'achat n'a **pas** eu lieu, pour une raison connue : session absente ou
+/// refus du serveur (« numéro bénéficiaire suspendu », solde insuffisant…).
+/// [message] s'affiche tel quel. Toute autre exception levée par ce service
+/// veut dire qu'on ne sait pas si l'achat a abouti (coupure, délai dépassé,
+/// réponse illisible) : ne pas la présenter comme un échec certain.
+class PurchaseFailed implements Exception {
+  const PurchaseFailed(this.message);
+
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
 class PurchaseOfferService {
   // URL de l'API d'achat d'offres
   static String get baseUrl => '${AppConfig.baseUrl}/air';
@@ -19,14 +33,14 @@ class PurchaseOfferService {
       // Vérifier si l'utilisateur est authentifié
       final isAuthenticated = await UserSession.isAuthenticated();
       if (!isAuthenticated) {
-        throw Exception('Session expirée. Veuillez vous reconnecter.');
+        throw const PurchaseFailed('Session expirée. Veuillez vous reconnecter.');
       }
       
       // Récupérer le numéro de téléphone depuis la session
       final phoneNumber = await UserSession.getPhoneNumber();
       
       if (phoneNumber == null || phoneNumber.isEmpty) {
-        throw Exception('Aucun utilisateur connecté');
+        throw const PurchaseFailed('Aucun utilisateur connecté');
       }
       
       // Nettoyer le numéro de téléphone
@@ -57,8 +71,12 @@ class PurchaseOfferService {
         return data;
       } else {
         final errorData = jsonDecode(response.body);
-        throw Exception(errorData['erreur'] ?? 'Erreur lors de l\'achat de l\'offre');
+        throw PurchaseFailed(
+          errorData['erreur'] ?? 'Erreur lors de l\'achat de l\'offre',
+        );
       }
+    } on PurchaseFailed {
+      rethrow;
     } catch (e) {
       debugPrint('Erreur lors de l\'achat de l\'offre: $e');
       throw Exception('Erreur lors de l\'achat de l\'offre: $e');
@@ -73,14 +91,14 @@ class PurchaseOfferService {
       // Vérifier si l'utilisateur est authentifié
       final isAuthenticated = await UserSession.isAuthenticated();
       if (!isAuthenticated) {
-        throw Exception('Session expirée. Veuillez vous reconnecter.');
+        throw const PurchaseFailed('Session expirée. Veuillez vous reconnecter.');
       }
       
       // Récupérer le numéro de téléphone du payeur depuis la session
       final payerNumber = await UserSession.getPhoneNumber();
       
       if (payerNumber == null || payerNumber.isEmpty) {
-        throw Exception('Aucun utilisateur connecté');
+        throw const PurchaseFailed('Aucun utilisateur connecté');
       }
       
       // Nettoyer les numéros de téléphone
@@ -115,8 +133,12 @@ class PurchaseOfferService {
         return data;
       } else {
         final errorData = jsonDecode(response.body);
-        throw Exception(errorData['erreur'] ?? 'Erreur lors de l\'achat cadeau');
+        throw PurchaseFailed(
+          errorData['erreur'] ?? 'Erreur lors de l\'achat cadeau',
+        );
       }
+    } on PurchaseFailed {
+      rethrow;
     } catch (e) {
       debugPrint('Erreur lors de l\'achat cadeau: $e');
       throw Exception('Erreur lors de l\'achat cadeau: $e');

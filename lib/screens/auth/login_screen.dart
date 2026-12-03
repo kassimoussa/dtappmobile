@@ -54,6 +54,12 @@ class _LoginScreenState extends State<LoginScreen>
 
     WidgetsBinding.instance.addObserver(this);
 
+    // Aucun bandeau d'une session précédente sur la page de connexion : un
+    // message d'erreur peut citer un numéro.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ScaffoldMessenger.maybeOf(context)?.clearSnackBars();
+    });
+
     _checkSavedPhoneNumber();
     _warmUpConsentVersions();
 

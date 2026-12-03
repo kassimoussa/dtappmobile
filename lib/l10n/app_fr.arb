@@ -245,6 +245,7 @@
     "packageLabel": "Forfait",
     "newBalance": "Nouveau solde",
     "purchaseError": "Erreur lors de l'achat",
+    "purchaseOutcomeUnknown": "La connexion s'est coupée avant la réponse : l'achat a peut-être abouti. Vérifiez votre solde ou votre historique avant de réessayer.",
     "refillTitle": "Recharge de crédit",
     "refillGiftTitle": "Recharge cadeau",
     "refillMyCredit": "Recharger mon crédit",

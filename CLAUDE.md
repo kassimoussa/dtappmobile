@@ -238,6 +238,13 @@ The app includes sophisticated phone number validation in `PhoneNumberValidator`
 - **Symbols.** Android: the Gradle plugin uploads the R8 mapping on every release build (`uploadCrashlyticsMappingFileRelease`, needs the network). iOS: the Run Script phase "Upload Crashlytics Symbols" (Release only, never fails the build, falls back to the default DerivedData for `flutter build ipa`) uploads the dSYMs; it has not been exercised on a real archive yet. Dart stack traces are readable without either.
 - The store declarations (Data safety, App Privacy) and the privacy policy must mention crash reports: see the two publishing guides.
 
+## Error banners (SnackBar)
+
+- **No action button on an error SnackBar.** In `material_ui`, a SnackBar with an `action` never closes by itself (`persist` defaults to `action != null`, its `duration` is ignored). Shown by the app-wide `ScaffoldMessenger`, it then stays on every following screen, the login page included.
+- **Payment screens never offer an automatic "Retry".** After a network failure nobody knows whether the purchase went through (`/air/purchase` has no idempotency key): retrying can charge twice. The screen's own confirm button stays available.
+- Use `errorSnackBar` and the `ScreenSnackBars` mixin (`lib/widgets/screen_snack_bars.dart`): no action, 5 s, removed when the screen closes. `LoginScreen` also clears any banner left from a previous session.
+- Tell a **known refusal** from an **unknown outcome**: `PurchaseOfferService` throws `PurchaseFailed` (server refusal or no session, message shown as is); any other exception, or a `TopUpException` with `statusCode == 0`, means the outcome is unknown and shows `purchaseOutcomeUnknown`. Never prefix a server refusal with "Erreur de connexion".
+
 ## Links and cached data
 
 - **Server links** (banners, popups): open them only through `parseWebLink` (`lib/utils/safe_link.dart`): HTTPS only, no credentials in the URL.
