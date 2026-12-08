@@ -223,6 +223,7 @@ The app includes sophisticated phone number validation in `PhoneNumberValidator`
 - **Privacy Permissions**: Proper permission handling for contacts and SMS
 - **App switcher preview**: `AppDelegate` covers the windows in DT blue on `didEnterBackground` (not `willResignActive`, which also fires for Face ID and Control Center) and removes the cover on `didBecomeActive`.
 - **Keychain**: the biometric PIN (`UserSession._secureStorage`) uses `unlocked_this_device`, so it never joins an encrypted backup restored on another iPhone. An existing PIN stays readable and is rewritten under the new setting on the next save.
+- **Notification delegate**: `AppDelegate` sets `UNUserNotificationCenter.current().delegate = self` before the plugins register. Keep it: without it `firebase_messaging` takes the delegate for itself and taps on local reminders never reach `flutter_local_notifications`; with it, Flutter serves both plugins. Push reception can be checked on a simulator with `xcrun simctl push <udid> com.djiboutitelecom.dtappmobile payload.json`, the payload holding a `gcm.message_id` key.
 
 ## Material and Cupertino (Flutter 3.50+)
 

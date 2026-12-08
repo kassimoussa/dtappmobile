@@ -1,5 +1,6 @@
 import Flutter
 import UIKit
+import UserNotifications
 import GoogleMaps
 
 @main
@@ -15,6 +16,11 @@ import GoogleMaps
     // Google Cloud Console.
     GMSServices.provideAPIKey("AIzaSyCz6pyBYPOJSpFGrnZi75t1hFD095w6GdY")
     observePrivacyCover()
+    // Demandé par flutter_local_notifications : sans cela, firebase_messaging se
+    // désigne seul et le toucher d'un rappel d'expiration n'atteint jamais l'app.
+    // À faire avant l'inscription des plugins : firebase_messaging laisse alors
+    // ce délégué en place et reçoit les push par son intermédiaire.
+    UNUserNotificationCenter.current().delegate = self
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
