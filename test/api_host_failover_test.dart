@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:dtservices/config/app_config.dart';
@@ -47,13 +48,11 @@ void main() {
     expect(vues.single.toString(), 'https://speed.cloudflare.com/__down');
   });
 
-  test('bascule sur l\'IP quand le domaine échoue, corps préservé', () async {
+  test('une lecture bascule sur l\'IP quand le domaine échoue', () async {
     final vues = <Uri>[];
-    final corps = <String?>[];
     final client = BackendFailoverClient(
       inner: MockClient((request) async {
         vues.add(request.url);
-        corps.add(request.body);
         if (request.url.host == AppConfig.domainHost) {
           throw const SocketException('résolution DNS impossible');
         }
@@ -61,16 +60,13 @@ void main() {
       }),
     );
 
-    final response = await client.post(
-      Uri.parse('${AppConfig.baseUrl}/sms/otp/send'),
-      body: '{"phone":"25377000000"}',
-      headers: {'Content-Type': 'application/json'},
+    final response = await client.get(
+      Uri.parse('${AppConfig.baseUrl}/banners'),
     );
 
     expect(response.statusCode, 200);
     expect(vues.map((u) => u.host).toList(),
         [AppConfig.domainHost, AppConfig.ipHost]);
-    expect(corps, ['{"phone":"25377000000"}', '{"phone":"25377000000"}']);
     // L'hôte qui a fonctionné devient l'hôte actif.
     expect(AppConfig.host, AppConfig.ipHost);
     expect(AppConfig.baseUrl, 'https://${AppConfig.ipHost}/api');
@@ -159,5 +155,123 @@ void main() {
       throwsA(isA<SocketException>()),
     );
     expect(appels, 1, reason: 'aucune seconde tentative à deviner');
+  });
+
+  group('un envoi n\'est jamais rejoué', () {
+    for (final method in ['POST', 'PUT', 'PATCH', 'DELETE']) {
+      test('$method : une seule tentative, l\'erreur remonte', () async {
+        final envois = <String>[];
+        final serveur = MockClient((request) async {
+          if (request.method != 'GET') envois.add(request.url.host);
+          throw http.ClientException('Connection closed');
+        });
+        final client = BackendFailoverClient(inner: serveur);
+
+        await http.runWithClient(() async {
+          await expectLater(
+            client.send(
+              http.Request(
+                method,
+                Uri.parse('${AppConfig.baseUrl}/air/transfer-credit'),
+              ),
+            ),
+            throwsA(isA<http.ClientException>()),
+          );
+          await pumpEventQueue();
+        }, () => BackendFailoverClient(inner: serveur));
+
+        expect(envois, [AppConfig.domainHost]);
+      });
+    }
+
+    test('l\'envoi suivant part sur l\'hôte qui répond', () async {
+      final envois = <String>[];
+      final corps = <String>[];
+      final serveur = MockClient((request) async {
+        if (request.method == 'POST') {
+          envois.add(request.url.host);
+          corps.add(request.body);
+        }
+        if (request.url.host == AppConfig.domainHost) {
+          throw const SocketException('résolution DNS impossible');
+        }
+        return http.Response('{}', 200);
+      });
+
+      // Comme dans l'app : `http.post` et la sonde passent par le client.
+      await http.runWithClient(() async {
+        Future<http.Response> envoyer() => http.post(
+          Uri.parse('${AppConfig.baseUrl}/sms/otp/send'),
+          body: '{"phone":"25377000000"}',
+        );
+
+        await expectLater(envoyer(), throwsA(isA<SocketException>()));
+        await pumpEventQueue();
+        expect(AppConfig.host, AppConfig.ipHost);
+
+        expect((await envoyer()).statusCode, 200);
+      }, () => BackendFailoverClient(inner: serveur));
+
+      expect(envois, [AppConfig.domainHost, AppConfig.ipHost]);
+      expect(corps, ['{"phone":"25377000000"}', '{"phone":"25377000000"}']);
+    });
+
+    testWidgets('un serveur lent (12 s) n\'est pas coupé à 10 s', (
+      tester,
+    ) async {
+      var appels = 0;
+      final client = BackendFailoverClient(
+        inner: MockClient((request) async {
+          appels++;
+          await Future<void>.delayed(const Duration(seconds: 12));
+          return http.Response('{}', 200);
+        }),
+      );
+
+      int? statut;
+      Object? erreur;
+      unawaited(
+        client
+            .post(Uri.parse('${AppConfig.baseUrl}/air/purchase/25377000000'))
+            .then<void>(
+              (r) => statut = r.statusCode,
+              onError: (Object e) => erreur = e,
+            ),
+      );
+      await tester.pump(const Duration(seconds: 11));
+      await tester.pump(const Duration(seconds: 2));
+
+      expect(erreur, isNull);
+      expect(statut, 200);
+      expect(appels, 1);
+    });
+
+    testWidgets('sans réponse, il échoue au bout de 30 s, sans second envoi', (
+      tester,
+    ) async {
+      var envois = 0;
+      final serveur = MockClient((request) async {
+        if (request.method == 'POST') {
+          envois++;
+          return Completer<http.Response>().future;
+        }
+        return http.Response('{}', 200); // la sonde
+      });
+
+      Object? erreur;
+      await http.runWithClient(() async {
+        unawaited(
+          http
+              .post(Uri.parse('${AppConfig.baseUrl}/air/purchase/25377000000'))
+              .then<void>((_) {}, onError: (Object e) => erreur = e),
+        );
+        await tester.pump(const Duration(seconds: 29));
+        expect(erreur, isNull);
+        await tester.pump(const Duration(seconds: 2));
+      }, () => BackendFailoverClient(inner: serveur));
+
+      expect(erreur, isA<TimeoutException>());
+      expect(envois, 1);
+    });
   });
 }

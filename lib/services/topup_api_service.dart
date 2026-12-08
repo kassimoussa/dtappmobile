@@ -79,14 +79,14 @@ class TopUpApiService {
     debugPrint('TopUp API - URL: $baseUrl/balances');
     debugPrint('TopUp API - Payload: ${json.encode(requestBody)}');
     
-    // Exécuter la requête avec retry
-    final response = await _executeWithRetry(() async {
+    // Lecture : réessayée en cas d'échec réseau
+    final response = await _execute(() async {
       return await _client.post(
         Uri.parse('$baseUrl/balances'),
         headers: await _headers(),
         body: json.encode(requestBody),
       ).timeout(_timeout);
-    });
+    }, retry: true);
     
     // Traiter la réponse
     debugPrint('TopUp API - Statut HTTP: ${response.statusCode}');
@@ -182,14 +182,14 @@ class TopUpApiService {
     debugPrint('TopUp API - URL: $baseUrl/subscribe-package');
     debugPrint('TopUp API - Payload: ${_loggable(requestBody)}');
     
-    // Exécuter la requête avec retry
-    final response = await _executeWithRetry(() async {
+    // Paiement : envoyé une seule fois
+    final response = await _execute(() async {
       return await _client.post(
         Uri.parse('$baseUrl/subscribe-package'),
         headers: await _headers(),
         body: json.encode(requestBody),
       ).timeout(_timeout);
-    });
+    }, retry: false);
     
     // Traiter la réponse
     debugPrint('TopUp API - Statut HTTP: ${response.statusCode}');
@@ -234,14 +234,14 @@ class TopUpApiService {
     debugPrint('TopUp API - URL: $baseUrl/status');
     debugPrint('TopUp API - Payload: ${json.encode(requestBody)}');
     
-    // Exécuter la requête avec retry
-    final response = await _executeWithRetry(() async {
+    // Lecture : réessayée en cas d'échec réseau
+    final response = await _execute(() async {
       return await _client.post(
         Uri.parse('$baseUrl/status'),
         headers: await _headers(),
         body: json.encode(requestBody),
       ).timeout(_timeout);
-    });
+    }, retry: true);
     
     // Traiter la réponse
     debugPrint('TopUp API - Statut HTTP: ${response.statusCode}');
@@ -302,14 +302,14 @@ class TopUpApiService {
     debugPrint('TopUp API - URL: $baseUrl/recharge-account');
     debugPrint('TopUp API - Payload: ${_loggable(requestBody)}');
     
-    // Exécuter la requête avec retry
-    final response = await _executeWithRetry(() async {
+    // Paiement : envoyé une seule fois
+    final response = await _execute(() async {
       return await _client.post(
         Uri.parse('$baseUrl/recharge-account'),
         headers: await _headers(),
         body: json.encode(requestBody),
       ).timeout(_timeout);
-    });
+    }, retry: false);
     
     // Traiter la réponse
     debugPrint('TopUp API - Statut HTTP: ${response.statusCode}');
@@ -379,14 +379,14 @@ class TopUpApiService {
     debugPrint('TopUp API - URL: $baseUrl/packages');
     debugPrint('TopUp API - Payload: ${json.encode(requestBody)}');
     
-    // Exécuter la requête avec retry
-    final response = await _executeWithRetry(() async {
+    // Lecture : réessayée en cas d'échec réseau
+    final response = await _execute(() async {
       return await _client.post(
         Uri.parse('$baseUrl/packages'),
         headers: await _headers(),
         body: json.encode(requestBody),
       ).timeout(_timeout);
-    });
+    }, retry: true);
     
     // Traiter la réponse
     debugPrint('TopUp API - Statut HTTP: ${response.statusCode}');
@@ -462,13 +462,19 @@ class TopUpApiService {
       throw TopUpException.fromResponse(response);
     }
   }
-  
-  /// Exécute une requête avec retry automatique
-  Future<http.Response> _executeWithRetry(Future<http.Response> Function() operation) async {
+
+  /// Exécute une requête. [retry] n'est vrai que pour les **lectures** : un
+  /// paiement n'est envoyé qu'une fois, car après une coupure ou un délai
+  /// dépassé on ignore s'il est arrivé au serveur.
+  Future<http.Response> _execute(
+    Future<http.Response> Function() operation, {
+    required bool retry,
+  }) async {
+    final maxAttempts = retry ? _maxRetries : 1;
     int attempts = 0;
     Exception? lastError;
     
-    while (attempts < _maxRetries) {
+    while (attempts < maxAttempts) {
       attempts++;
       
       try {
@@ -476,9 +482,11 @@ class TopUpApiService {
       } catch (e) {
         lastError = e is Exception ? e : Exception(e.toString());
         
-        // Retry seulement pour les erreurs réseau ou serveur
-        if (attempts < _maxRetries && _shouldRetry(e)) {
-          debugPrint('TopUp API - Tentative $attempts/$_maxRetries échouée: $e');
+        // Toujours un échec de transport (un refus du serveur est une réponse,
+        // pas une exception). L'attente laisse à la sonde le temps de changer
+        // d'hôte.
+        if (attempts < maxAttempts) {
+          debugPrint('TopUp API - Tentative $attempts/$maxAttempts échouée: $e');
           await Future.delayed(_retryDelay * attempts);
         }
       }
@@ -494,15 +502,7 @@ class TopUpApiService {
       throw lastError!;
     }
   }
-  
-  /// Détermine si une erreur justifie un retry
-  bool _shouldRetry(dynamic error) {
-    if (error is TimeoutException) return true;
-    if (error.toString().contains('SocketException')) return true;
-    if (error.toString().contains('HttpException')) return true;
-    return false;
-  }
-  
+
   /// Récupère une réponse mise en cache
   Future<Map<String, dynamic>?> _getCachedResponse(String key) async {
     try {

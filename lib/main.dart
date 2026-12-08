@@ -38,7 +38,8 @@ Future<void> main() async {
 
   // Tous les appels HTTP de l'app (ApiClient comme http.get/post directs)
   // passent par le client à bascule : si le domaine devient injoignable, les
-  // requêtes repartent sur l'IP du même backend, toujours en HTTPS.
+  // lectures repartent sur l'IP du même backend, toujours en HTTPS. Les envois
+  // (paiements, PIN, OTP) ne sont jamais rejoués.
   await http.runWithClient(_startApp, () => BackendFailoverClient());
 }
 

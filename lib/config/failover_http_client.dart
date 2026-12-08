@@ -14,10 +14,17 @@ import 'app_config.dart';
 ///     ([AppConfig.normalize]) — schéma et hôte, quelle que soit l'URL écrite
 ///     dans le code ou renvoyée par l'API ;
 ///  2. en cas d'échec purement réseau (DNS, connexion refusée, TLS, timeout),
-///     rejoue la requête sur l'hôte de secours, **sans changer de schéma** :
-///     la bascule contourne une panne d'hôte, jamais le chiffrement ;
+///     rejoue une **lecture** (`GET`, `HEAD`) sur l'hôte de secours, **sans
+///     changer de schéma** : la bascule contourne une panne d'hôte, jamais le
+///     chiffrement ;
 ///  3. mémorise l'hôte qui a fonctionné pour les requêtes suivantes et les
 ///     prochains lancements.
+///
+/// ⚠️ **Un envoi (`POST`, `PUT`…) n'est jamais rejoué.** Après une coupure ou un
+/// délai dépassé, on ignore si le serveur l'a reçu, et les deux hôtes mènent au
+/// même backend : rejouer un paiement pouvait débiter deux fois. L'échec remonte
+/// à l'appelant et la sonde cherche l'hôte qui répond, pour la tentative
+/// suivante.
 ///
 /// Les requêtes vers des services tiers (Cloudflare, Firebase, Google Maps…)
 /// passent sans modification.
@@ -34,6 +41,13 @@ class BackendFailoverClient extends http.BaseClient {
   /// Volontairement court : un hôte injoignable ne renvoie rien, inutile
   /// d'attendre le timeout applicatif complet.
   static const Duration _firstAttemptTimeout = Duration(seconds: 10);
+
+  /// Attente maximale d'un envoi. Plus longue, car il n'y a pas de second
+  /// essai : couper tôt annoncerait « issue inconnue » pour un serveur lent.
+  static const Duration _writeTimeout = Duration(seconds: 30);
+
+  /// Méthodes qui ne changent rien sur le serveur : les seules rejouables.
+  static const Set<String> _replayableMethods = {'GET', 'HEAD'};
 
   final http.Client _inner;
 
@@ -53,6 +67,10 @@ class BackendFailoverClient extends http.BaseClient {
     final body = await request.finalize().toBytes();
     final headers = Map<String, String>.from(request.headers);
     final primary = AppConfig.normalize(request.url);
+
+    if (!_replayableMethods.contains(request.method.toUpperCase())) {
+      return _sendOnce(_rebuild(request, headers, body, primary));
+    }
 
     try {
       return await _inner
@@ -74,6 +92,22 @@ class BackendFailoverClient extends http.BaseClient {
       // Le secours fonctionne : il devient l'hôte actif.
       unawaited(AppConfig.setActiveHost(fallback.host));
       return response;
+    }
+  }
+
+  /// Envoie une écriture (paiement, PIN, OTP…) une seule fois.
+  Future<http.StreamedResponse> _sendOnce(http.Request request) async {
+    try {
+      return await _inner.send(request).timeout(_writeTimeout);
+    } catch (error) {
+      if (_isNetworkFailure(error)) {
+        debugPrint(
+          '🌐 Envoi échoué sur ${request.url.host} (${error.runtimeType}), '
+          'non rejoué : ${request.url.path}',
+        );
+        unawaited(AppConfig.probe());
+      }
+      rethrow;
     }
   }
 
