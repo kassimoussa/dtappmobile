@@ -30,8 +30,14 @@ void main() {
   );
 
   final calls = <String, Future<Map<String, dynamic>> Function()>{
-    'achat cadeau': () => PurchaseOfferService.purchaseOfferGift('77111111', 10),
-    'achat pour soi': () => PurchaseOfferService.purchaseOffer(10),
+    'achat cadeau':
+        () => PurchaseOfferService.purchaseOfferGift(
+          '77111111',
+          10,
+          transactionId: 'dtapptest',
+        ),
+    'achat pour soi':
+        () => PurchaseOfferService.purchaseOffer(10, transactionId: 'dtapptest'),
   };
 
   for (final entry in calls.entries) {

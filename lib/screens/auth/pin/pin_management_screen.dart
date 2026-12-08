@@ -5,20 +5,13 @@ import 'package:provider/provider.dart';
 import '../../../constants/app_theme.dart';
 import '../../../utils/responsive_size.dart';
 import '../../../providers/auth_provider.dart';
-import '../otp_screen.dart';
 import '../../../routes/custom_route_transitions.dart';
 import 'change_pin_screen.dart';
+import 'pin_reset_screen.dart';
 import '../../../../generated/l10n/app_localizations.dart';
 
-class PinManagementScreen extends StatefulWidget {
+class PinManagementScreen extends StatelessWidget {
   const PinManagementScreen({super.key});
-
-  @override
-  State<PinManagementScreen> createState() => _PinManagementScreenState();
-}
-
-class _PinManagementScreenState extends State<PinManagementScreen> {
-  bool _isSendingOtp = false;
 
   @override
   Widget build(BuildContext context) {
@@ -60,7 +53,6 @@ class _PinManagementScreenState extends State<PinManagementScreen> {
                             SettingsTile(
                               label: AppLocalizations.of(context)!.changePinTitle,
                               onTap: () {
-                                if (_isSendingOtp) return;
                                 Navigator.of(context).push(
                                   CustomRouteTransitions.slideRightRoute(
                                     page: const ChangePinScreen(),
@@ -70,22 +62,11 @@ class _PinManagementScreenState extends State<PinManagementScreen> {
                             ),
                             SettingsTile(
                               label: AppLocalizations.of(context)!.forgotPinOption,
-                              onTap: _handleForgotPin,
-                              trailing: _isSendingOtp
-                                  ? SizedBox(
-                                      width: ResponsiveSize.getWidth(16),
-                                      height: ResponsiveSize.getHeight(16),
-                                      child: const CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                      ),
-                                    )
-                                  : null,
+                              onTap: () => _handleForgotPin(context),
                             ),
                           ],
                         ),
                       ),
-                      if (_isSendingOtp)
-                        const ModalBarrier(dismissible: false, color: Colors.black12),
                     ],
                   ),
                 ),
@@ -98,48 +79,19 @@ class _PinManagementScreenState extends State<PinManagementScreen> {
   }
 
 
-  Future<void> _handleForgotPin() async {
-    if (_isSendingOtp) return;
-
-    final authProvider = context.read<AuthProvider>();
-    final phoneNumber = authProvider.phoneNumber;
-
-    if (phoneNumber != null) {
-      setState(() {
-        _isSendingOtp = true;
-      });
-
-      authProvider.clearError();
-      final success = await authProvider.sendOtp(phoneNumber);
-
-      if (mounted) {
-        setState(() {
-          _isSendingOtp = false;
-        });
-
-        if (success) {
-          Navigator.of(context).push(
-            CustomRouteTransitions.slideRightRoute(
-              page: OTPScreen(phone: phoneNumber),
-            ),
-          );
-        } else {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                authProvider.errorMessage ??
-                    AppLocalizations.of(context)!.otpSendError,
-              ),
-              backgroundColor: Colors.red,
-            ),
-          );
-        }
-      }
-    } else {
+  /// Le parcours « PIN oublié » : SMS de réinitialisation puis nouveau PIN.
+  void _handleForgotPin(BuildContext context) {
+    final phoneNumber = context.read<AuthProvider>().phoneNumber;
+    if (phoneNumber == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(AppLocalizations.of(context)!.phoneNotFound)),
       );
+      return;
     }
+    Navigator.of(context).push(
+      CustomRouteTransitions.slideRightRoute(
+        page: PinResetScreen(phoneNumber: phoneNumber),
+      ),
+    );
   }
-
 }

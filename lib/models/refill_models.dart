@@ -270,10 +270,14 @@ class RefillException implements Exception {
   final String message;
   final String? transactionId;
 
+  /// La recharge a pu avoir lieu (coupure, erreur du serveur, en cours).
+  final bool isOutcomeUnknown;
+
   RefillException({
     required this.code,
     required this.message,
     this.transactionId,
+    this.isOutcomeUnknown = false,
   });
 
   @override

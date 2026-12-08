@@ -1,4 +1,5 @@
 // lib/screens/topup/topup_package_confirmation_screen.dart
+import 'package:dtservices/utils/payment_attempt.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:dtservices/widgets/dt_button.dart';
 import 'package:dtservices/widgets/glass_app_bar.dart';
@@ -93,6 +94,8 @@ bool _isSubscription() {
     return int.tryParse(digits) ?? 0;
   }
 
+  final _attempt = PaymentAttempt();
+
   Future<void> _confirmerAchat() async {
     final l10n = AppLocalizations.of(context)!;
     if (_isLoading) return;
@@ -133,7 +136,11 @@ bool _isSubscription() {
         packageData: widget.package.isDataPackage ? widget.package.formattedData : null,
         packageVoice: widget.package.isVoicePackage ? widget.package.formattedVoice : null,
         packageValidity: widget.package.validityDays > 0 ? widget.package.validityDays : null,
+        transactionId: _attempt.idFor(
+          '${widget.fixedNumber}|${widget.package.packageCode}',
+        ),
       );
+      _attempt.settle();
 
       debugPrint(
         'TopUp - Réponse API: success=${response.success}, transaction=${response.transactionId}',
@@ -190,12 +197,14 @@ bool _isSubscription() {
       }
     } catch (e) {
       debugPrint('TopUp - Erreur souscription: $e');
+      if (e is TopUpException && !e.isOutcomeUnknown && e.statusCode != 409) {
+        _attempt.settle();
+      }
 
       if (mounted) {
-        // statusCode 0 : coupure ou délai dépassé, la souscription a pu
-        // passer côté serveur. Toute autre TopUpException est une réponse
-        // claire du serveur, affichée telle quelle.
-        if (e is TopUpException && e.statusCode != 0) {
+        // Coupure, erreur du serveur ou opération en cours : la souscription a
+        // pu passer. Sinon c'est un refus clair, affiché tel quel.
+        if (e is TopUpException && !e.isOutcomeUnknown) {
           _showErrorMessage(e.message);
         } else {
           _showErrorMessage(l10n.purchaseOutcomeUnknown);

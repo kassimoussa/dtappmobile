@@ -55,6 +55,11 @@ class AuthProvider extends ChangeNotifier {
   /// Service OTP
   final _otpService = OtpService();
 
+  /// Preuve remise à la vérification d'un OTP de réinitialisation, et le numéro
+  /// qu'elle concerne. En mémoire seulement.
+  String? _pinResetToken;
+  String? _pinResetPhone;
+
   /// Timestamp de création de session
   DateTime? _sessionCreatedAt;
 
@@ -200,6 +205,10 @@ class AuthProvider extends ChangeNotifier {
 
       if (result['status'] == 'success') {
         debugPrint('AuthProvider: ✅ OTP vérifié avec succès (Reset)');
+        final data = result['data'];
+        final token = data is Map ? data['reset_token'] : null;
+        _pinResetToken = token is String && token.isNotEmpty ? token : null;
+        _pinResetPhone = phoneNumber;
         _isLoading = false;
         notifyListeners();
         return true;
@@ -332,7 +341,7 @@ class AuthProvider extends ChangeNotifier {
   RateLimitResult? get rateLimitResult => _rateLimitResult;
 
   /// Envoie un code OTP au numéro de téléphone
-  Future<bool> sendOtp(String phoneNumber) async {
+  Future<bool> sendOtp(String phoneNumber, {bool forPinReset = false}) async {
     _isLoading = true;
     _errorMessage = null;
     _rateLimitResult = null;
@@ -350,7 +359,10 @@ class AuthProvider extends ChangeNotifier {
     try {
       debugPrint('AuthProvider: Envoi OTP à $phoneNumber');
 
-      final result = await _otpService.sendOtp(phoneNumber);
+      final result = await _otpService.sendOtp(
+        phoneNumber,
+        forPinReset: forPinReset,
+      );
 
       if (result['status'] == 'success') {
         debugPrint('AuthProvider: OTP envoyé avec succès');
@@ -358,11 +370,15 @@ class AuthProvider extends ChangeNotifier {
         // Enregistrer la tentative pour le rate limiter
         await OtpRateLimiter.record(phoneNumber);
 
-        FCMTokenService.registerTokenWithPhone(phoneNumber).then((success) {
-          if (success) {
-            debugPrint('✅ Token FCM enregistré pour $phoneNumber');
-          }
-        });
+        FCMTokenService.registerTokenWithPhone(phoneNumber)
+            .then((success) {
+              if (success) {
+                debugPrint('✅ Token FCM enregistré pour $phoneNumber');
+              }
+            })
+            .catchError((fcmError) {
+              debugPrint('AuthProvider: Erreur FCM (non bloquant): $fcmError');
+            });
 
         _isLoading = false;
         notifyListeners();
@@ -589,10 +605,15 @@ class AuthProvider extends ChangeNotifier {
         phoneNumber: phoneNumber,
         newPin: newPin,
         newPinConfirmation: newPinConfirmation,
+        resetToken: _pinResetPhone == phoneNumber ? _pinResetToken : null,
       );
 
       if (result['status'] == 'success') {
         debugPrint('AuthProvider: ✅ PIN réinitialisé avec succès');
+        _pinResetToken = null;
+        // Le serveur révoque les sessions du numéro : celle de l'app aussi.
+        // Sans passer par logout, qui effacerait les rappels de forfait.
+        if (_isAuthenticated) await _clearSession();
         _isLoading = false;
 
         // Reset les compteurs d'erreur

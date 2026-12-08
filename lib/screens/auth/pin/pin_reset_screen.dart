@@ -30,7 +30,10 @@ class _PinResetScreenState extends State<PinResetScreen> {
 
     try {
       final authProvider = Provider.of<AuthProvider>(context, listen: false);
-      final success = await authProvider.sendOtp(widget.phoneNumber);
+      final success = await authProvider.sendOtp(
+        widget.phoneNumber,
+        forPinReset: true,
+      );
 
       if (!mounted) return;
 

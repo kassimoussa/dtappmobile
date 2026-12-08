@@ -51,6 +51,15 @@ class TopUpException implements Exception {
     );
   }
 
+  /// Le serveur a pris la demande mais n'a pas fini : issue inconnue.
+  factory TopUpException.pendingOperation() {
+    return TopUpException(
+      error: 'En cours',
+      message: 'Opération en cours de traitement',
+      statusCode: 0,
+    );
+  }
+
   factory TopUpException.validationError(String message) {
     return TopUpException(
       error: 'Validation',

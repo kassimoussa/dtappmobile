@@ -1,4 +1,5 @@
 import 'package:dtservices/config/api_client.dart';
+import 'package:dtservices/utils/payment_attempt.dart';
 import 'package:dtservices/config/app_config.dart';
 // lib/services/topup_api_service.dart
 import 'dart:convert';
@@ -175,21 +176,24 @@ class TopUpApiService {
       requestBody['transaction_id'] = transactionId;
     } else {
       // Générer un ID de transaction automatiquement
-      requestBody['transaction_id'] = 'dtapp${DateTime.now().millisecondsSinceEpoch}${DateTime.now().microsecond}';
+      requestBody['transaction_id'] = PaymentAttempt.newId();
     }
     
     debugPrint('TopUp API - Souscription package: $msisdn -> $isdn ($packageCode)');
     debugPrint('TopUp API - URL: $baseUrl/subscribe-package');
     debugPrint('TopUp API - Payload: ${_loggable(requestBody)}');
     
-    // Paiement : envoyé une seule fois
-    final response = await _execute(() async {
-      return await _client.post(
-        Uri.parse('$baseUrl/subscribe-package'),
-        headers: await _headers(),
-        body: json.encode(requestBody),
-      ).timeout(_timeout);
-    }, retry: false);
+    // Paiement : envoyé une seule fois, puis redemandé seulement tant que le
+    // serveur le dit « en cours ».
+    final response = await sendPayment(
+      () => _execute(() async {
+        return await _client.post(
+          Uri.parse('$baseUrl/subscribe-package'),
+          headers: await _headers(),
+          body: json.encode(requestBody),
+        ).timeout(_timeout);
+      }, retry: false),
+    );
     
     // Traiter la réponse
     debugPrint('TopUp API - Statut HTTP: ${response.statusCode}');
@@ -197,6 +201,9 @@ class TopUpApiService {
     if (response.statusCode == 200) {
       final responseData = json.decode(response.body);
       debugPrint('TopUp API - Parsing souscription avec format standard...');
+      if (isPendingPayment(responseData)) {
+        throw TopUpException.pendingOperation();
+      }
       
       try {
         final subscriptionResponse = TopUpSubscriptionResponse.fromJson(responseData);
@@ -283,7 +290,8 @@ class TopUpApiService {
     final requestBody = {
       'msisdn': _normalize(msisdn),
       'isdn': _normalize(isdn),
-      'amount': amount,
+      // Le serveur n'accepte qu'un montant entier.
+      'amount': amount % 1 == 0 ? amount.toInt() : amount,
     };
     
     // Ajouter les paramètres optionnels
@@ -295,21 +303,24 @@ class TopUpApiService {
       requestBody['transaction_id'] = transactionId;
     } else {
       // Générer un ID de transaction automatiquement
-      requestBody['transaction_id'] = 'dtapp${DateTime.now().millisecondsSinceEpoch}${DateTime.now().microsecond}';
+      requestBody['transaction_id'] = PaymentAttempt.newId();
     }
     
     debugPrint('TopUp API - Recharge compte: $msisdn -> $isdn (${amount.toStringAsFixed(0)} DJF)');
     debugPrint('TopUp API - URL: $baseUrl/recharge-account');
     debugPrint('TopUp API - Payload: ${_loggable(requestBody)}');
     
-    // Paiement : envoyé une seule fois
-    final response = await _execute(() async {
-      return await _client.post(
-        Uri.parse('$baseUrl/recharge-account'),
-        headers: await _headers(),
-        body: json.encode(requestBody),
-      ).timeout(_timeout);
-    }, retry: false);
+    // Paiement : envoyé une seule fois, puis redemandé seulement tant que le
+    // serveur le dit « en cours ».
+    final response = await sendPayment(
+      () => _execute(() async {
+        return await _client.post(
+          Uri.parse('$baseUrl/recharge-account'),
+          headers: await _headers(),
+          body: json.encode(requestBody),
+        ).timeout(_timeout);
+      }, retry: false),
+    );
     
     // Traiter la réponse
     debugPrint('TopUp API - Statut HTTP: ${response.statusCode}');
@@ -317,6 +328,9 @@ class TopUpApiService {
     if (response.statusCode == 200) {
       final responseData = json.decode(response.body);
       debugPrint('TopUp API - Parsing recharge avec format standard...');
+      if (isPendingPayment(responseData)) {
+        throw TopUpException.pendingOperation();
+      }
       
       try {
         debugPrint('TopUp API - Recharge: Succès=${responseData['success']}, Transaction=${responseData['transaction_id']}');

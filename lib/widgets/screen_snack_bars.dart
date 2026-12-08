@@ -6,6 +6,9 @@ import '../utils/responsive_size.dart';
 /// Durée d'affichage d'un bandeau d'erreur : de quoi lire trois lignes.
 const Duration errorSnackBarDuration = Duration(seconds: 5);
 
+/// Pour un message long (issue inconnue, débit non confirmé), à lire en entier.
+const Duration longErrorSnackBarDuration = Duration(seconds: 10);
+
 /// Bandeau d'erreur des écrans de paiement.
 ///
 /// **Sans bouton d'action**, et c'est voulu :
@@ -33,7 +36,10 @@ SnackBar errorSnackBar(String message) {
       ],
     ),
     backgroundColor: Colors.red[600],
-    duration: errorSnackBarDuration,
+    duration:
+        message.length > 100
+            ? longErrorSnackBarDuration
+            : errorSnackBarDuration,
     persist: false,
     behavior: SnackBarBehavior.floating,
     shape: RoundedRectangleBorder(

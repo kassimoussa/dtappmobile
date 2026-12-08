@@ -406,10 +406,7 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
     } else if (!success && mounted) {
       // Gestion spécifique pour OTP expiré en mode réinitialisation
       if (widget.isResetting &&
-          authProvider.errorMessage != null &&
-          (authProvider.errorMessage!.toLowerCase().contains('expiré') ||
-              authProvider.errorMessage!.toLowerCase().contains('invalide') ||
-              authProvider.errorMessage!.toLowerCase().contains('expired'))) {
+          authProvider.errorCode == 'reset_proof_invalid') {
         // Afficher dialog avec option de renvoyer OTP
         showDialog(
           context: context,
@@ -420,8 +417,11 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
                 actions: [
                   TextButton(
                     onPressed: () {
-                      Navigator.of(context).pop(); // Fermer dialog
-                      Navigator.of(context).pop(); // Retour à PinResetScreen
+                      // Le dialogue, puis cet écran : l'écran du code reçoit
+                      // `true` et envoie un nouveau code.
+                      final navigator = Navigator.of(context);
+                      navigator.pop();
+                      navigator.pop(true);
                     },
                     child: Text(AppLocalizations.of(context)!.getNewCode),
                   ),

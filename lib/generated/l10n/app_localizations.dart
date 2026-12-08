@@ -794,6 +794,18 @@ abstract class AppLocalizations {
   /// **'Montant minimum : 50 DJF'**
   String get amountMinimum;
 
+  /// No description provided for @amountMaximum.
+  ///
+  /// In fr, this message translates to:
+  /// **'Montant maximum : 100 000 DJF'**
+  String get amountMaximum;
+
+  /// No description provided for @amountMultipleOfFive.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le montant doit être un multiple de 5 DJF'**
+  String get amountMultipleOfFive;
+
   /// No description provided for @insufficientBalance.
   ///
   /// In fr, this message translates to:
@@ -1193,19 +1205,19 @@ abstract class AppLocalizations {
   /// No description provided for @purchaseOutcomeUnknown.
   ///
   /// In fr, this message translates to:
-  /// **'La connexion s\'est coupée avant la réponse : l\'achat a peut-être abouti. Vérifiez votre solde ou votre historique avant de réessayer.'**
+  /// **'Pas de réponse claire du serveur : l\'achat a peut-être abouti. Vérifiez votre solde ou votre historique ; si rien n\'a changé, revenez en arrière avant de recommencer.'**
   String get purchaseOutcomeUnknown;
 
   /// No description provided for @transferOutcomeUnknown.
   ///
   /// In fr, this message translates to:
-  /// **'Pas de réponse claire du serveur : le transfert a peut-être abouti. Vérifiez votre solde ou votre historique avant de recommencer.'**
+  /// **'Pas de réponse claire du serveur : le transfert a peut-être abouti. Vérifiez votre solde ou votre historique ; si rien n\'a changé, revenez en arrière avant de recommencer.'**
   String get transferOutcomeUnknown;
 
   /// No description provided for @rechargeOutcomeUnknown.
   ///
   /// In fr, this message translates to:
-  /// **'Pas de réponse claire du serveur : la recharge a peut-être abouti. Vérifiez votre solde ou votre historique avant de recommencer.'**
+  /// **'Pas de réponse claire du serveur : la recharge a peut-être abouti. Vérifiez votre solde ou votre historique ; si rien n\'a changé, revenez en arrière avant de recommencer.'**
   String get rechargeOutcomeUnknown;
 
   /// No description provided for @refillTitle.
@@ -2309,7 +2321,7 @@ abstract class AppLocalizations {
   /// No description provided for @transferMinAmountParams.
   ///
   /// In fr, this message translates to:
-  /// **'• Montant minimum : 50 DJF'**
+  /// **'• Montant : de 50 à 100 000 DJF, multiple de 5'**
   String get transferMinAmountParams;
 
   /// No description provided for @transferFeesParams.

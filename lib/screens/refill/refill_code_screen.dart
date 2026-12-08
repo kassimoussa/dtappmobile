@@ -1,3 +1,4 @@
+import 'package:dtservices/utils/payment_attempt.dart';
 import 'package:dtservices/constants/app_theme.dart';
 import 'package:dtservices/widgets/glass_app_bar.dart';
 import 'package:dtservices/widgets/dt_button.dart';
@@ -38,6 +39,7 @@ class _RefillCodeScreenState extends State<RefillCodeScreen> {
   final FocusNode _codeFocusNode = FocusNode();
   String? _codeError;
   bool _isLoading = false;
+  final _attempt = PaymentAttempt();
 
   @override
   void initState() {
@@ -366,6 +368,9 @@ class _RefillCodeScreenState extends State<RefillCodeScreen> {
       // Deux endpoints distincts : /air/refill/gift pour un autre numéro
       // (l'autorisation porte sur le payeur), /air/refill/voucher pour soi-même.
       final RefillResponse response;
+      final transactionId = _attempt.idFor(
+        '${widget.isGift}|${widget.phoneNumber}|$cleanCode',
+      );
       if (widget.isGift) {
         final payer = await UserSession.getPhoneNumber();
         if (payer == null || payer.isEmpty) {
@@ -378,14 +383,17 @@ class _RefillCodeScreenState extends State<RefillCodeScreen> {
           payerMsisdn: payer,
           beneficiaryMsisdn: widget.phoneNumber,
           voucherCode: cleanCode,
+          transactionId: transactionId,
         );
       } else {
         response = await RefillService.processRefillCode(
           phoneNumber: widget.phoneNumber,
           voucherCode: cleanCode,
+          transactionId: transactionId,
         );
       }
 
+      _attempt.settle();
       if (!mounted) return;
 
       // Si succès, rafraîchir le solde, l'historique et afficher le dialog
@@ -395,16 +403,20 @@ class _RefillCodeScreenState extends State<RefillCodeScreen> {
     } on RefillException catch (e) {
       // Gérer les erreurs spécifiques de recharge
       debugPrint('RefillException: ${e.toString()}');
+      if (!e.isOutcomeUnknown && e.code != 409) _attempt.settle();
       if (!mounted) return;
       setState(() {
-        _codeError = e.userFriendlyMessage;
+        _codeError =
+            e.isOutcomeUnknown
+                ? AppLocalizations.of(context)!.rechargeOutcomeUnknown
+                : e.userFriendlyMessage;
       });
     } catch (e, stackTrace) {
       debugPrint('Erreur inattendue: $e');
       debugPrint('StackTrace: $stackTrace');
       if (!mounted) return;
       setState(() {
-        _codeError = AppLocalizations.of(context)!.unexpectedError;
+        _codeError = AppLocalizations.of(context)!.rechargeOutcomeUnknown;
       });
     } finally {
       if (mounted) {

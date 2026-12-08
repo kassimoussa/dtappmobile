@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
+import 'package:dtservices/widgets/screen_snack_bars.dart';
 import 'package:dtservices/widgets/glass_app_bar.dart';
 import 'package:dtservices/widgets/dt_button.dart';
 import 'package:sms_autofill/sms_autofill.dart';
@@ -21,7 +23,7 @@ class PinResetOtpScreen extends StatefulWidget {
 }
 
 class _PinResetOtpScreenState extends State<PinResetOtpScreen>
-    with CodeAutoFill {
+    with CodeAutoFill, ScreenSnackBars<PinResetOtpScreen> {
   final TextEditingController _otpController = TextEditingController();
   bool _isProcessing = false;
   String _otpCode = "";
@@ -64,7 +66,8 @@ class _PinResetOtpScreenState extends State<PinResetOtpScreen>
   }
 
   Future<void> _verifyAndProceed() async {
-    if (_otpCode.length != 6) return;
+    // Un code ne se vérifie qu'une fois : le serveur le détruit après usage.
+    if (_otpCode.length != 6 || _isProcessing) return;
 
     setState(() => _isProcessing = true);
 
@@ -80,7 +83,7 @@ class _PinResetOtpScreenState extends State<PinResetOtpScreen>
       if (isValid) {
         // Navigation vers l'écran de configuration du PIN
         // On n'a plus besoin de passer l'OTP code car il a déjà été vérifié
-        Navigator.of(context).push(
+        final wantsNewCode = await Navigator.of(context).push<dynamic>(
           CustomRouteTransitions.fadeScaleRoute(
             page: PinSetupScreen(
               onPinSet: () {
@@ -90,6 +93,21 @@ class _PinResetOtpScreenState extends State<PinResetOtpScreen>
               phoneNumber: widget.phoneNumber,
               // otpCode: _otpCode, // Plus nécessaire
             ),
+          ),
+        );
+        // La preuve a été refusée à l'enregistrement : il faut un nouveau code.
+        if (wantsNewCode == true && mounted) {
+          _otpController.clear();
+          setState(() => _otpCode = '');
+          await _resendCode();
+        }
+      } else {
+        _otpController.clear();
+        setState(() => _otpCode = '');
+        showScreenSnackBar(
+          errorSnackBar(
+            context.read<AuthProvider>().errorMessage ??
+                AppLocalizations.of(context)!.otpInvalid,
           ),
         );
       }
@@ -102,6 +120,7 @@ class _PinResetOtpScreenState extends State<PinResetOtpScreen>
     try {
       final success = await context.read<AuthProvider>().sendOtp(
         widget.phoneNumber,
+        forPinReset: true,
       );
 
       if (mounted) {
@@ -110,7 +129,7 @@ class _PinResetOtpScreenState extends State<PinResetOtpScreen>
             content: Text(
               success
                   ? AppLocalizations.of(context)!.codeResentSuccess
-                  : AppLocalizations.of(context)!.otpSendError,
+                  : _resendFailure(),
             ),
             backgroundColor: success ? Colors.green : Colors.red,
           ),
@@ -121,6 +140,19 @@ class _PinResetOtpScreenState extends State<PinResetOtpScreen>
     } finally {
       if (mounted) setState(() => _isProcessing = false);
     }
+  }
+
+  /// Pourquoi le code n'est pas reparti : le délai local entre deux envois, ou
+  /// le motif du serveur (limite par heure).
+  String _resendFailure() {
+    final l10n = AppLocalizations.of(context)!;
+    final auth = context.read<AuthProvider>();
+    final limit = auth.rateLimitResult;
+    if (limit == null) return auth.errorMessage ?? l10n.otpSendError;
+    final wait = limit.waitDuration!;
+    return limit.windowExceeded
+        ? l10n.otpWindowExceeded(wait.inMinutes + 1)
+        : l10n.otpCooldown(wait.inSeconds + 1);
   }
 
   @override
@@ -187,32 +219,43 @@ class _PinResetOtpScreenState extends State<PinResetOtpScreen>
 
               SizedBox(height: ResponsiveSize.getHeight(40)),
 
-              // Champ OTP stylisé
-              PinFieldAutoFill(
+              // Un champ material_ui, et non le PinFieldAutoFill de
+              // sms_autofill : celui-ci repose sur l'ancien Material, absent de
+              // l'app, et ne s'affiche pas. La lecture du SMS reste assurée par
+              // CodeAutoFill ; iOS propose le code au-dessus du clavier.
+              TextField(
                 controller: _otpController,
-                codeLength: 6,
-                autoFocus: true,
-                decoration: BoxLooseDecoration(
-                  strokeColorBuilder: PinListenColorBuilder(
-                    AppTheme.dtBlue,
-                    Colors.grey.shade300,
-                  ),
-                  bgColorBuilder: FixedColorBuilder(Colors.grey.shade50),
-                  radius: const Radius.circular(AppTheme.radiusM),
-                  gapSpace: ResponsiveSize.getWidth(10),
+                autofocus: true,
+                keyboardType: TextInputType.number,
+                autofillHints: const [AutofillHints.oneTimeCode],
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                maxLength: 6,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: ResponsiveSize.getFontSize(28),
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: ResponsiveSize.getWidth(14),
+                  color: AppTheme.dtBlue,
                 ),
-                currentCode: _otpCode,
-                onCodeSubmitted: (code) {
-                  setState(() => _otpCode = code);
-                  _verifyAndProceed();
-                },
-                onCodeChanged: (code) {
-                  if (code != null) {
-                    setState(() => _otpCode = code);
-                    if (code.length == 6) {
-                      _verifyAndProceed();
-                    }
-                  }
+                decoration: InputDecoration(
+                  counterText: '',
+                  filled: true,
+                  fillColor: Colors.grey.shade50,
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(AppTheme.radiusM),
+                    borderSide: BorderSide(color: Colors.grey.shade300),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(AppTheme.radiusM),
+                    borderSide: const BorderSide(
+                      color: AppTheme.dtBlue,
+                      width: 2,
+                    ),
+                  ),
+                ),
+                onChanged: (value) {
+                  setState(() => _otpCode = value);
+                  if (value.length == 6) _verifyAndProceed();
                 },
               ),
 

@@ -1,5 +1,6 @@
 // lib/screens/topup/topup_recharge_screen.dart
 import 'package:material_ui/material_ui.dart';
+import 'package:dtservices/utils/payment_attempt.dart';
 import 'package:dtservices/widgets/dt_button.dart';
 import 'package:dtservices/widgets/glass_app_bar.dart';
 import 'package:flutter/services.dart';
@@ -41,6 +42,7 @@ class _TopUpRechargeScreenState extends State<TopUpRechargeScreen>
   final _pinController = TextEditingController();
 
   bool _isLoading = false;
+  final _attempt = PaymentAttempt();
   late AnimationController _animationController;
   late Animation<double> _fadeAnimation;
 
@@ -109,7 +111,9 @@ class _TopUpRechargeScreenState extends State<TopUpRechargeScreen>
         isdn: widget.fixedNumber,
         amount: amount,
         pincode: _pinController.text.isNotEmpty ? _pinController.text : null,
+        transactionId: _attempt.idFor('${widget.fixedNumber}|$amount'),
       );
+      _attempt.settle();
 
       if (mounted) {
         final success = response['success'] ?? false;
@@ -140,6 +144,9 @@ class _TopUpRechargeScreenState extends State<TopUpRechargeScreen>
       }
     } catch (e) {
       debugPrint('TopUp - Erreur recharge: $e');
+      if (e is TopUpException && !e.isOutcomeUnknown && e.statusCode != 409) {
+        _attempt.settle();
+      }
 
       if (mounted) {
         // Refus clair : son motif. Sinon on ne sait pas si la recharge est

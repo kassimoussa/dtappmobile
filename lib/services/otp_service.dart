@@ -16,7 +16,12 @@ class OtpService {
   final String senderName = 'DjibTel';
 
   // Méthode pour envoyer le numéro de téléphone et recevoir un OTP
-  Future<Map<String, dynamic>> sendOtp(String phoneNumber) async {
+  /// [forPinReset] : le serveur remettra, à la vérification, la preuve exigée
+  /// pour réinitialiser le PIN.
+  Future<Map<String, dynamic>> sendOtp(
+    String phoneNumber, {
+    bool forPinReset = false,
+  }) async {
     try {
       // Assurez-vous que le numéro de téléphone ne contient que 8 chiffres
       String cleanPhoneNumber = phoneNumber.replaceAll(RegExp(r'[^0-9]'), '');
@@ -42,7 +47,11 @@ class OtpService {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
         },
-        body: jsonEncode({'to': cleanPhoneNumber, 'from': senderName}),
+        body: jsonEncode({
+          'to': cleanPhoneNumber,
+          'from': senderName,
+          if (forPinReset) 'purpose': 'pin_reset',
+        }),
       );
 
       // Le corps n'est pas journalisé : il peut contenir le jeton de session.
@@ -71,7 +80,7 @@ class OtpService {
       debugPrint('Erreur lors de l\'envoi de l\'OTP: $e');
       return {
         'status': 'error',
-        'message': 'Erreur lors de l\'envoi de l\'OTP: $e',
+        'message': 'Envoi du code impossible. Vérifiez votre connexion.',
       };
     }
   }

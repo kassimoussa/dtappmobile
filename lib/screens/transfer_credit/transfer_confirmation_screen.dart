@@ -1,4 +1,5 @@
 import 'package:dtservices/constants/app_theme.dart';
+import 'package:dtservices/utils/payment_attempt.dart';
 import 'package:dtservices/widgets/dt_button.dart';
 import 'package:dtservices/widgets/glass_app_bar.dart';
 import 'package:dtservices/widgets/screen_snack_bars.dart';
@@ -40,6 +41,7 @@ class _TransferConfirmationScreenState extends State<TransferConfirmationScreen>
     with ScreenSnackBars {
   bool _isLoading = false;
   final TransferService _transferService = TransferService();
+  final _attempt = PaymentAttempt();
 
   @override
   Widget build(BuildContext context) {
@@ -353,7 +355,13 @@ class _TransferConfirmationScreenState extends State<TransferConfirmationScreen>
         senderMsisdn: widget.phoneNumber,
         receiverMsisdn: widget.recipient,
         amount: widget.amount,
+        transactionId: _attempt.idFor('${widget.recipient}|${widget.amount}'),
       );
+      // Issue connue : la validation suivante sera un autre paiement. Sinon, et
+      // sur un doublon (409), l'identifiant est gardé.
+      if (result['outcomeUnknown'] != true && result['statusCode'] != 409) {
+        _attempt.settle();
+      }
 
       if (mounted) {
         setState(() {
@@ -389,13 +397,14 @@ class _TransferConfirmationScreenState extends State<TransferConfirmationScreen>
           );
         } else {
           // Refus du serveur : son motif. Sinon on ne sait pas si le
-          // transfert est passé, et on le dit.
+          // transfert est passé : le serveur le dit, ou l'app le dit.
           final l10n = AppLocalizations.of(context)!;
+          final reason = result['error'] as String?;
           showScreenSnackBar(
             errorSnackBar(
               result['outcomeUnknown'] == true
-                  ? l10n.transferOutcomeUnknown
-                  : l10n.transferError(result['error'] ?? ''),
+                  ? reason ?? l10n.transferOutcomeUnknown
+                  : l10n.transferError(reason ?? ''),
             ),
           );
         }

@@ -382,6 +382,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String get amountMinimum => 'Montant minimum : 50 DJF';
 
   @override
+  String get amountMaximum => 'Montant maximum : 100 000 DJF';
+
+  @override
+  String get amountMultipleOfFive =>
+      'Le montant doit être un multiple de 5 DJF';
+
+  @override
   String insufficientBalance(Object total) {
     return 'Solde insuffisant (total avec frais: $total DJF)';
   }
@@ -606,15 +613,15 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get purchaseOutcomeUnknown =>
-      'La connexion s\'est coupée avant la réponse : l\'achat a peut-être abouti. Vérifiez votre solde ou votre historique avant de réessayer.';
+      'Pas de réponse claire du serveur : l\'achat a peut-être abouti. Vérifiez votre solde ou votre historique ; si rien n\'a changé, revenez en arrière avant de recommencer.';
 
   @override
   String get transferOutcomeUnknown =>
-      'Pas de réponse claire du serveur : le transfert a peut-être abouti. Vérifiez votre solde ou votre historique avant de recommencer.';
+      'Pas de réponse claire du serveur : le transfert a peut-être abouti. Vérifiez votre solde ou votre historique ; si rien n\'a changé, revenez en arrière avant de recommencer.';
 
   @override
   String get rechargeOutcomeUnknown =>
-      'Pas de réponse claire du serveur : la recharge a peut-être abouti. Vérifiez votre solde ou votre historique avant de recommencer.';
+      'Pas de réponse claire du serveur : la recharge a peut-être abouti. Vérifiez votre solde ou votre historique ; si rien n\'a changé, revenez en arrière avant de recommencer.';
 
   @override
   String get refillTitle => 'Recharge de crédit';
@@ -1257,7 +1264,8 @@ class AppLocalizationsFr extends AppLocalizations {
   String get transferImportantInfo => 'Informations importantes';
 
   @override
-  String get transferMinAmountParams => '• Montant minimum : 50 DJF';
+  String get transferMinAmountParams =>
+      '• Montant : de 50 à 100 000 DJF, multiple de 5';
 
   @override
   String get transferFeesParams => '• Frais de transfert : 5% du montant';

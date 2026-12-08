@@ -377,6 +377,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get amountMinimum => 'Minimum amount: 50 DJF';
 
   @override
+  String get amountMaximum => 'Maximum amount: 100,000 DJF';
+
+  @override
+  String get amountMultipleOfFive => 'The amount must be a multiple of 5 DJF';
+
+  @override
   String insufficientBalance(Object total) {
     return 'Insufficient balance (total with fees: $total DJF)';
   }
@@ -599,15 +605,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get purchaseOutcomeUnknown =>
-      'The connection dropped before the answer: the purchase may have gone through. Check your balance or history before trying again.';
+      'No clear answer from the server: the purchase may have gone through. Check your balance or history; if nothing has changed, go back before trying again.';
 
   @override
   String get transferOutcomeUnknown =>
-      'No clear answer from the server: the transfer may have gone through. Check your balance or history before trying again.';
+      'No clear answer from the server: the transfer may have gone through. Check your balance or history; if nothing has changed, go back before trying again.';
 
   @override
   String get rechargeOutcomeUnknown =>
-      'No clear answer from the server: the refill may have gone through. Check your balance or history before trying again.';
+      'No clear answer from the server: the refill may have gone through. Check your balance or history; if nothing has changed, go back before trying again.';
 
   @override
   String get refillTitle => 'Credit Refill';
@@ -1243,7 +1249,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get transferImportantInfo => 'Important Information';
 
   @override
-  String get transferMinAmountParams => '• Minimum amount: 50 DJF';
+  String get transferMinAmountParams =>
+      '• Amount: 50 to 100,000 DJF, in multiples of 5';
 
   @override
   String get transferFeesParams => '• Transfer fees: 5% of amount';

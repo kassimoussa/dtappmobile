@@ -1,4 +1,5 @@
 // lib/screens/forfait_confirmation_screen.dart
+import 'package:dtservices/utils/payment_attempt.dart';
 import 'package:dtservices/constants/app_theme.dart';
 import 'package:dtservices/widgets/dt_button.dart';
 import 'package:dtservices/widgets/glass_app_bar.dart';
@@ -107,6 +108,8 @@ class _ForfaitConfirmationScreenState extends State<ForfaitConfirmationScreen>
     return PurchaseType.personal;
   }
 
+  final _attempt = PaymentAttempt();
+
   Future<void> _confirmerAchat() async {
     if (_isLoading) return;
 
@@ -173,12 +176,16 @@ class _ForfaitConfirmationScreenState extends State<ForfaitConfirmationScreen>
 
     try {
       Map<String, dynamic> result;
+      final transactionId = _attempt.idFor(
+        '${_effectivePurchaseType.name}|${widget.phoneNumber}|${widget.forfait.id}',
+      );
 
       // Appel API selon le type d'achat
       switch (_effectivePurchaseType) {
         case PurchaseType.personal:
           result = await PurchaseOfferService.purchaseOffer(
             widget.forfait.id,
+            transactionId: transactionId,
             currentBalance: widget.soldeActuel,
           );
           break;
@@ -186,10 +193,13 @@ class _ForfaitConfirmationScreenState extends State<ForfaitConfirmationScreen>
           result = await PurchaseOfferService.purchaseOfferGift(
             widget.phoneNumber,
             widget.forfait.id,
+            transactionId: transactionId,
             currentBalance: widget.soldeActuel,
           );
           break;
       }
+
+      _attempt.settle();
 
       if (mounted) {
         if (result['succes'] == true) {
@@ -219,12 +229,18 @@ class _ForfaitConfirmationScreenState extends State<ForfaitConfirmationScreen>
           );
         }
       }
+    } on PurchaseUnconfirmed catch (e) {
+      // Issue inconnue, motif donné par le serveur. Le même identifiant est
+      // gardé.
+      if (mounted) _showErrorMessage(e.message);
     } on PurchaseFailed catch (e) {
       // Refus connu (numéro suspendu, solde…) : le message du serveur, tel
       // quel, et non une « erreur de connexion ».
+      if (e.statusCode != 409) _attempt.settle();
       if (mounted) _showErrorMessage(e.message);
     } catch (e) {
-      // Coupure ou réponse illisible : l'achat a pu passer côté serveur.
+      // Coupure, erreur du serveur ou achat en cours : il a pu passer. Le même
+      // identifiant servira si l'utilisateur confirme à nouveau.
       if (mounted) {
         _showErrorMessage(AppLocalizations.of(context)!.purchaseOutcomeUnknown);
       }

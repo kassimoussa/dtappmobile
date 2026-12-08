@@ -1,5 +1,6 @@
 import 'package:dtservices/config/api_client.dart';
 import 'package:dtservices/config/app_config.dart';
+import 'package:dtservices/utils/payment_attempt.dart';
 // lib/services/refill_service.dart
 import 'dart:convert';
 import 'dart:io';
@@ -23,6 +24,7 @@ class RefillService {
   static Future<RefillResponse> processRefillCode({
     required String phoneNumber,
     required String voucherCode,
+    required String transactionId,
   }) async {
     final msisdn = _cleanPhoneNumber(phoneNumber);
     final code = _cleanVoucherCode(voucherCode);
@@ -31,6 +33,7 @@ class RefillService {
     return _send(_baseUrl, {
       'msisdn': msisdn,
       'voucher_code': code,
+      'transaction_id': transactionId,
       'request_details': true,
       'request_account_before': true,
       'request_account_after': true,
@@ -48,6 +51,7 @@ class RefillService {
     required String payerMsisdn,
     required String beneficiaryMsisdn,
     required String voucherCode,
+    required String transactionId,
   }) async {
     final payer = _cleanPhoneNumber(payerMsisdn);
     final beneficiary = _cleanPhoneNumber(beneficiaryMsisdn);
@@ -69,6 +73,7 @@ class RefillService {
       'msisdn': payer,
       'beneficiary_msisdn': beneficiary,
       'voucher_code': code,
+      'transaction_id': transactionId,
       'refill_type': 2,
       'selected_option': 1,
       'request_details': true,
@@ -93,13 +98,16 @@ class RefillService {
       }
 
       // Faire la requête HTTP POST
-      final response = await http
-          .post(
-            Uri.parse(url),
-            headers: await ApiClient.authHeaders(),
-            body: jsonEncode(requestBody),
-          )
-          .timeout(_timeout);
+      final headers = await ApiClient.authHeaders();
+      final response = await sendPayment(
+        () => http
+            .post(
+              Uri.parse(url),
+              headers: headers,
+              body: jsonEncode(requestBody),
+            )
+            .timeout(_timeout),
+      );
 
       if (kDebugMode) {
         debugPrint('Recharge ← HTTP ${response.statusCode} ${response.body}');
@@ -116,28 +124,43 @@ class RefillService {
       if (response.statusCode != 200) {
         // Essayer de parser le body pour avoir plus d'infos sur l'erreur
         String errorMessage = 'Erreur HTTP: ${response.statusCode}';
+        // La réponse d'AIR transmise : un refus certain, même en 500.
+        var hasAirAnswer = false;
         try {
           final errorData = jsonDecode(response.body) as Map<String, dynamic>;
           if (errorData.containsKey('message_reponse')) {
             errorMessage = errorData['message_reponse'];
+            hasAirAnswer = true;
           } else if (errorData.containsKey('message')) {
             errorMessage = errorData['message'];
+          } else if (errorData.containsKey('erreur')) {
+            errorMessage = errorData['erreur'];
           } else if (errorData.containsKey('errors')) {
             errorMessage = 'Erreurs de validation: ${errorData['errors']}';
           }
         } catch (e) {
-          // Si on ne peut pas parser le JSON d'erreur, on garde le message basique
-          errorMessage = 'Erreur ${response.statusCode}: ${response.body}';
+          // Réponse illisible : on garde le message basique.
+          errorMessage = 'Erreur ${response.statusCode}';
         }
         
         throw RefillException(
           code: response.statusCode,
           message: errorMessage,
+          isOutcomeUnknown:
+              response.statusCode == 408 ||
+              (response.statusCode >= 500 && !hasAirAnswer),
         );
       }
 
       // Parser la réponse
       final responseData = jsonDecode(response.body) as Map<String, dynamic>;
+      if (isPendingPayment(responseData)) {
+        throw RefillException(
+          code: -4,
+          message: 'Recharge en cours',
+          isOutcomeUnknown: true,
+        );
+      }
 
       final refillResponse = RefillResponse.fromJson(responseData);
 
@@ -159,24 +182,28 @@ class RefillService {
       throw RefillException(
         code: -1,
         message: 'Impossible de se connecter au serveur',
+        isOutcomeUnknown: true,
       );
     } on TimeoutException catch (e) {
       debugPrint('TimeoutException: ${e.message}');
       throw RefillException(
         code: -1,
         message: 'Délai d\'attente dépassé',
+        isOutcomeUnknown: true,
       );
     } on http.ClientException catch (e) {
       debugPrint('ClientException: ${e.message}');
       throw RefillException(
         code: -1,
         message: 'Erreur de connexion: ${e.message}',
+        isOutcomeUnknown: true,
       );
     } on FormatException catch (e) {
       debugPrint('FormatException: ${e.message}');
       throw RefillException(
         code: -2,
         message: 'Erreur de format de réponse',
+        isOutcomeUnknown: true,
       );
     } catch (e, stackTrace) {
       debugPrint('Exception générale: $e');
@@ -184,6 +211,7 @@ class RefillService {
       throw RefillException(
         code: -3,
         message: 'Erreur inattendue: $e',
+        isOutcomeUnknown: true,
       );
     }
   }

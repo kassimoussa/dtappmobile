@@ -119,7 +119,7 @@ Future<void> _tap(WidgetTester tester, String label) async {
 
 /// Laisse le bandeau se fermer : aucun minuteur ne doit rester.
 Future<void> _closeBanner(WidgetTester tester) async {
-  await tester.pump(const Duration(seconds: 6));
+  await tester.pump(const Duration(seconds: 11));
   await tester.pumpAndSettle();
 }
 
@@ -137,6 +137,7 @@ void main() {
         senderMsisdn: '25377000000',
         receiverMsisdn: '25377111111',
         amount: 500,
+        transactionId: 'dtapptest',
       ),
     );
 

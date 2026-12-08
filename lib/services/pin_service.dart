@@ -266,11 +266,13 @@ class PinService {
   /// Réinitialise le PIN
   ///
   /// Efface automatiquement le verrouillage du compte
-  /// L'OTP doit être vérifié au préalable via /verify
+  /// L'OTP doit être vérifié au préalable via /verify, qui remet [resetToken]
+  /// (5 minutes, un seul usage). L'appel se fait sans session.
   static Future<Map<String, dynamic>> resetPin({
     required String phoneNumber,
     required String newPin,
     required String newPinConfirmation,
+    String? resetToken,
   }) async {
     try {
       debugPrint('PinService: Réinitialisation du PIN pour $phoneNumber');
@@ -285,11 +287,12 @@ class PinService {
         'phone_number': formattedPhone,
         'new_pin': newPin,
         'new_pin_confirmation': newPinConfirmation,
+        if (resetToken != null) 'reset_token': resetToken,
       };
 
       final response = await http.post(
         Uri.parse('$baseUrl/mobile/reset-pin'),
-        headers: await ApiClient.authHeaders(),
+        headers: ApiClient.publicHeaders,
         body: jsonEncode(body),
       );
 
@@ -306,11 +309,24 @@ class PinService {
               responseData['message'] ?? 'Code PIN réinitialisé avec succès',
           'data': responseData['data'],
         };
-      } else if (response.statusCode == 401) {
+      } else if (response.statusCode == 401 || response.statusCode == 403) {
+        // Preuve absente, expirée ou déjà utilisée : il faut un nouveau code.
         return {
           'status': 'error',
-          'message': responseData['message'] ?? 'Code OTP invalide ou expiré',
-          'error_code': 'invalid_otp',
+          'message':
+              responseData['message'] ??
+              responseData['erreur'] ??
+              'Code expiré, demandez-en un nouveau',
+          'error_code': 'reset_proof_invalid',
+        };
+      } else if (response.statusCode == 429) {
+        return {
+          'status': 'error',
+          'message':
+              responseData['message'] ??
+              responseData['erreur'] ??
+              'Limite de réinitialisations atteinte pour aujourd\'hui',
+          'error_code': 'reset_limit',
         };
       } else if (response.statusCode == 422) {
         return {

@@ -344,6 +344,15 @@ class _TransferInputScreenState extends State<TransferInputScreen> {
       if (amount < 50) {
         return AppLocalizations.of(context)!.amountMinimum;
       }
+
+      if (amount % 5 != 0) {
+        return AppLocalizations.of(context)!.amountMultipleOfFive;
+      }
+    }
+
+    // Comme le solde, le plafond ne se corrige pas en tapant d'autres chiffres.
+    if (amount > 100000) {
+      return AppLocalizations.of(context)!.amountMaximum;
     }
 
     // Le solde insuffisant ne peut pas se corriger en tapant d'autres
@@ -388,7 +397,7 @@ class _TransferInputScreenState extends State<TransferInputScreen> {
       return;
     }
 
-    // Validation finale du montant (minimum, solde, format)
+    // Validation finale du montant (bornes, multiple de 5, solde, format)
     final amountText = _amountController.text.trim();
     final amountError = _amountErrorFor(amountText, complete: true);
     if (amountError != null) {

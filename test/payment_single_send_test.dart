@@ -60,20 +60,28 @@ void main() {
           senderMsisdn: '25377000000',
           receiverMsisdn: '25377111111',
           amount: 500,
+          transactionId: 'dtapptest',
         ),
-    'achat de forfait': () => PurchaseOfferService.purchaseOffer(10),
+    'achat de forfait':
+        () => PurchaseOfferService.purchaseOffer(10, transactionId: 'dtapptest'),
     'achat de forfait cadeau':
-        () => PurchaseOfferService.purchaseOfferGift('77111111', 10),
+        () => PurchaseOfferService.purchaseOfferGift(
+          '77111111',
+          10,
+          transactionId: 'dtapptest',
+        ),
     'recharge par code':
         () => RefillService.processRefillCode(
           phoneNumber: '77000000',
           voucherCode: '123456789012',
+          transactionId: 'dtapptest',
         ),
     'recharge cadeau':
         () => RefillService.processGiftRefill(
           payerMsisdn: '77000000',
           beneficiaryMsisdn: '77111111',
           voucherCode: '123456789012',
+          transactionId: 'dtapptest',
         ),
     'recharge du fixe':
         () => TopUpApiService().rechargeAccount(
