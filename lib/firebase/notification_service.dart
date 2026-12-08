@@ -12,6 +12,7 @@ import '../screens/core/main_screen.dart';
 import '../screens/forfaits_actifs/forfaits_actifs_screen.dart';
 import '../screens/notifications/notifications_screen.dart';
 import '../services/forfait_reminder_planner.dart';
+import '../services/user_session.dart';
 
 // ─── Canaux Android ──────────────────────────────────────────────────────────
 
@@ -103,7 +104,8 @@ class NotificationService {
   factory NotificationService() => _instance;
   NotificationService._internal();
 
-  final _fcm = FirebaseMessaging.instance;
+  // Lu à l'usage : les tests créent le service sans initialiser Firebase.
+  FirebaseMessaging get _fcm => FirebaseMessaging.instance;
   final _localNotifications = FlutterLocalNotificationsPlugin();
 
   static final GlobalKey<NavigatorState> navigatorKey =
@@ -461,27 +463,27 @@ class NotificationService {
     }
   }
 
-  void _goToNotifications() {
-    final nav = navigatorKey.currentState;
-    if (nav == null) return;
-    nav.pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const MainScreen()),
-      (route) => false,
-    );
-    nav.push(
-      MaterialPageRoute(builder: (_) => const NotificationsScreen()),
-    );
-  }
+  void _goToNotifications() =>
+      openFromTap((_) => const NotificationsScreen());
 
-  void _goToForfaits() {
+  void _goToForfaits() => openFromTap((_) => const ForfaitsActifsScreen());
+
+  /// Toucher d'une notification : ouvre [target] par-dessus l'accueil, seulement
+  /// si la session est encore valide. Sinon on ne bouge pas : l'écran de
+  /// démarrage, le retour au premier plan (`main.dart`) ou la page déjà affichée
+  /// (connexion, OTP) mènent à la connexion.
+  @visibleForTesting
+  Future<void> openFromTap(
+    WidgetBuilder target, {
+    WidgetBuilder? home,
+  }) async {
+    if (!await UserSession.isAuthenticated()) return;
     final nav = navigatorKey.currentState;
     if (nav == null) return;
     nav.pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const MainScreen()),
+      MaterialPageRoute(builder: home ?? (_) => const MainScreen()),
       (route) => false,
     );
-    nav.push(
-      MaterialPageRoute(builder: (_) => const ForfaitsActifsScreen()),
-    );
+    nav.push(MaterialPageRoute(builder: target));
   }
 }

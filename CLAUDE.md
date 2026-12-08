@@ -73,6 +73,8 @@ The app implements a sophisticated session management system in `UserSession` (`
 - **Automatic Expiration**: Sessions expire after 5 minutes of inactivity
 - **Background vs closed**: putting the app in the background keeps the session (resume within 5 min); closing the app ends it. A valid session found on disk at process start (cold start) means the app was closed or killed, so `AuthProvider` clears it locally and revokes the token server-side (`LogoutService.revokeToken`). The user logs in again (PIN/biometrics if set up). Android killing a background app looks the same and also ends the session.
 - **App Lifecycle Integration**: Tracks when app goes to background/foreground
+- **What the 5 minutes count**: the time spent **in the background** (`UserSession.appPaused` → `appResumed`). Nothing refreshes the activity while the app is on screen, so never judge expiry from the stored timestamp alone: it would log out an active user (coming back from Face ID also fires `resumed`).
+- **Screens opened from outside** (notification taps): go through `NotificationService.openFromTap`, which opens nothing without a valid session.
 - **Cached Data**: Uses in-memory caching for performance optimization
 - **SharedPreferences**: Persistent storage for session data
 

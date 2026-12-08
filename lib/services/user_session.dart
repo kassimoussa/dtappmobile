@@ -29,6 +29,27 @@ class UserSession {
   static String? _cachedSessionToken;
   static bool? _cachedHasPin;
 
+  /// Heure de la mise en arrière-plan, `null` tant que l'app est à l'écran.
+  /// Seul le temps passé là fait expirer la session d'un processus encore
+  /// vivant : à l'écran, rien ne rafraîchit l'activité, et un délai compté
+  /// depuis la connexion couperait un utilisateur en pleine opération (au retour
+  /// de Face ID, par exemple, qui passe lui aussi par `resumed`).
+  static DateTime? _backgroundedAt;
+
+  /// Horloge de la mise en arrière-plan, remplaçable par les tests pour simuler
+  /// une longue absence.
+  @visibleForTesting
+  static DateTime Function() clock = DateTime.now;
+
+  /// Après plus de [_inactivityTimeout] en arrière-plan, le cache mémoire ne vaut
+  /// plus : [isAuthenticated] relit alors l'heure notée au départ.
+  static void _expireIfAwayTooLong() {
+    final since = _backgroundedAt;
+    if (since != null && clock().difference(since) > _inactivityTimeout) {
+      _cachedIsAuthenticated = false;
+    }
+  }
+
   /// Enregistre les informations de session après la vérification OTP réussie
   static Future<void> createSession(
     String phoneNumber, {
@@ -61,6 +82,7 @@ class UserSession {
     _cachedIsAuthenticated = true;
     _cachedLastUsedPhone = phoneNumber;
     _cachedHasPin = hasPin;
+    _backgroundedAt = null;
 
     debugPrint(
       'Session créée - Phone: $phoneNumber, Token: ${sessionToken != null}, Pin configuré: $hasPin',
@@ -101,6 +123,10 @@ class UserSession {
 
   /// Doit être appelé quand l'application passe au premier plan
   static Future<void> appResumed() async {
+    // D'abord le verdict sur l'absence, ensuite seulement on l'oublie.
+    _expireIfAwayTooLong();
+    _backgroundedAt = null;
+
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_isAppRunningKey, true);
 
@@ -117,10 +143,16 @@ class UserSession {
 
   /// Doit être appelé quand l'application passe en arrière-plan
   static Future<void> appPaused() async {
+    // Déjà parti sans être revenu au premier plan : le délai court depuis le
+    // premier départ.
+    if (_backgroundedAt != null) return;
+    // Noté avant tout `await` : un retour immédiat doit le trouver.
+    final now = clock();
+    _backgroundedAt = now;
+
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_isAppRunningKey, false);
     // Enregistrer le moment où l'application est passée en arrière-plan
-    final now = DateTime.now();
     await prefs.setInt(_lastActivityTimeKey, now.millisecondsSinceEpoch);
 
     debugPrint('Application passée en arrière-plan à: $now');
@@ -142,6 +174,8 @@ class UserSession {
   /// La session expire après 5 minutes d'inactivité
   /// Persiste entre les fermetures d'app grâce au timestamp dans SharedPreferences
   static Future<bool> isAuthenticated() async {
+    _expireIfAwayTooLong();
+
     // Cache rapide : si déjà validé en mémoire, pas besoin de lire SharedPreferences
     if (_cachedIsAuthenticated) return true;
 
@@ -275,6 +309,7 @@ class UserSession {
     _cachedIsAuthenticated = false;
     _cachedSessionToken = null;
     _cachedHasPin = null;
+    _backgroundedAt = null;
     ProfileCache.clear();
 
     debugPrint(
@@ -304,6 +339,7 @@ class UserSession {
     _cachedLastUsedPhone = null;
     _cachedSessionToken = null;
     _cachedHasPin = null;
+    _backgroundedAt = null;
     ProfileCache.clear();
 
     debugPrint('Toutes les données utilisateur supprimées');
