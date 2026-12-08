@@ -1196,6 +1196,18 @@ abstract class AppLocalizations {
   /// **'La connexion s\'est coupée avant la réponse : l\'achat a peut-être abouti. Vérifiez votre solde ou votre historique avant de réessayer.'**
   String get purchaseOutcomeUnknown;
 
+  /// No description provided for @transferOutcomeUnknown.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pas de réponse claire du serveur : le transfert a peut-être abouti. Vérifiez votre solde ou votre historique avant de recommencer.'**
+  String get transferOutcomeUnknown;
+
+  /// No description provided for @rechargeOutcomeUnknown.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pas de réponse claire du serveur : la recharge a peut-être abouti. Vérifiez votre solde ou votre historique avant de recommencer.'**
+  String get rechargeOutcomeUnknown;
+
   /// No description provided for @refillTitle.
   ///
   /// In fr, this message translates to:

@@ -248,6 +248,7 @@ The app includes sophisticated phone number validation in `PhoneNumberValidator`
 - **Payment screens never offer an automatic "Retry".** After a network failure nobody knows whether the purchase went through (`/air/purchase` has no idempotency key): retrying can charge twice. The screen's own confirm button stays available.
 - Use `errorSnackBar` and the `ScreenSnackBars` mixin (`lib/widgets/screen_snack_bars.dart`): no action, 5 s, removed when the screen closes. `LoginScreen` also clears any banner left from a previous session.
 - Tell a **known refusal** from an **unknown outcome**: `PurchaseOfferService` throws `PurchaseFailed` (server refusal or no session, message shown as is); any other exception, or a `TopUpException` with `statusCode == 0`, means the outcome is unknown and shows `purchaseOutcomeUnknown`. Never prefix a server refusal with "Erreur de connexion".
+- **Transfer and fixed-line top-up** follow the same rule, and also treat a 5xx or an unreadable answer as unknown (it may come after the debit): `TransferService` returns `outcomeUnknown`, top-ups use `TopUpException.isOutcomeUnknown`. Never show an exception's text to the user. Test: `test/payment_outcome_message_test.dart`.
 
 ## Links and cached data
 

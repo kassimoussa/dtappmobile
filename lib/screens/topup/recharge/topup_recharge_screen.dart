@@ -14,6 +14,7 @@ import '../../../extensions/color_extensions.dart';
 import '../../../generated/l10n/app_localizations.dart';
 import '../../../providers/balance_provider.dart';
 import '../../../providers/transaction_provider.dart';
+import '../../../widgets/screen_snack_bars.dart';
 import '../../../services/payment_auth_guard.dart';
 import 'topup_recharge_success_screen.dart';
 
@@ -34,7 +35,7 @@ class TopUpRechargeScreen extends StatefulWidget {
 }
 
 class _TopUpRechargeScreenState extends State<TopUpRechargeScreen>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, ScreenSnackBars {
   final _formKey = GlobalKey<FormState>();
   final _amountController = TextEditingController();
   final _pinController = TextEditingController();
@@ -141,17 +142,13 @@ class _TopUpRechargeScreenState extends State<TopUpRechargeScreen>
       debugPrint('TopUp - Erreur recharge: $e');
 
       if (mounted) {
-        final l10n = AppLocalizations.of(context)!;
-        String errorMessage = l10n.connectionError;
-
-        if (e is TopUpException) {
-          errorMessage = e.userFriendlyMessage;
-        } else {
-          errorMessage =
-              '${l10n.unexpectedError}: ${e.toString().replaceAll('Exception: ', '')}';
-        }
-
-        _showErrorMessage(errorMessage);
+        // Refus clair : son motif. Sinon on ne sait pas si la recharge est
+        // passée, et on le dit.
+        _showErrorMessage(
+          e is TopUpException && !e.isOutcomeUnknown
+              ? e.userFriendlyMessage
+              : AppLocalizations.of(context)!.rechargeOutcomeUnknown,
+        );
       }
     } finally {
       if (mounted) {
@@ -163,31 +160,8 @@ class _TopUpRechargeScreenState extends State<TopUpRechargeScreen>
   }
 
   void _showErrorMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Row(
-          children: [
-            const Icon(Icons.error_outline, color: Colors.white),
-            SizedBox(width: ResponsiveSize.getWidth(8)),
-            Expanded(
-              child: Text(
-                message,
-                style: TextStyle(
-                  fontSize: ResponsiveSize.getFontSize(14),
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ),
-          ],
-        ),
-        backgroundColor: Colors.red[600],
-        duration: const Duration(seconds: 4),
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(ResponsiveSize.getWidth(8)),
-        ),
-      ),
-    );
+    // Sans « Réessayer » et retiré si l'écran se ferme : voir errorSnackBar.
+    showScreenSnackBar(errorSnackBar(message));
   }
 
   String? _validateAmount(String? value) {

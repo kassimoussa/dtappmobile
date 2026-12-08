@@ -1,6 +1,7 @@
 import 'package:dtservices/constants/app_theme.dart';
 import 'package:dtservices/widgets/dt_button.dart';
 import 'package:dtservices/widgets/glass_app_bar.dart';
+import 'package:dtservices/widgets/screen_snack_bars.dart';
 import 'package:dtservices/providers/balance_provider.dart';
 import 'package:dtservices/screens/transfer_credit/transfer_success_screen.dart';
 import 'package:dtservices/services/recent_recipients_service.dart';
@@ -35,8 +36,8 @@ class TransferConfirmationScreen extends StatefulWidget {
       _TransferConfirmationScreenState();
 }
 
-class _TransferConfirmationScreenState
-    extends State<TransferConfirmationScreen> {
+class _TransferConfirmationScreenState extends State<TransferConfirmationScreen>
+    with ScreenSnackBars {
   bool _isLoading = false;
   final TransferService _transferService = TransferService();
 
@@ -387,12 +388,14 @@ class _TransferConfirmationScreenState
             ),
           );
         } else {
-          // Transfert échoué - Afficher l'erreur
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(AppLocalizations.of(context)!.transferError(result['error'] ?? '')),
-              backgroundColor: Colors.red,
-              duration: const Duration(seconds: 4),
+          // Refus du serveur : son motif. Sinon on ne sait pas si le
+          // transfert est passé, et on le dit.
+          final l10n = AppLocalizations.of(context)!;
+          showScreenSnackBar(
+            errorSnackBar(
+              result['outcomeUnknown'] == true
+                  ? l10n.transferOutcomeUnknown
+                  : l10n.transferError(result['error'] ?? ''),
             ),
           );
         }
@@ -403,14 +406,9 @@ class _TransferConfirmationScreenState
           _isLoading = false;
         });
 
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              AppLocalizations.of(context)!.transferError(e.toString()),
-            ),
-            backgroundColor: Colors.red,
-            duration: const Duration(seconds: 4),
-          ),
+        debugPrint('Transfert : erreur inattendue: $e');
+        showScreenSnackBar(
+          errorSnackBar(AppLocalizations.of(context)!.transferOutcomeUnknown),
         );
       }
     }

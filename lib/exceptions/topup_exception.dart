@@ -29,7 +29,7 @@ class TopUpException implements Exception {
     return TopUpException(
       error: body['erreur'] ?? 'Erreur inconnue',
       message: body['message'] ?? 'Une erreur est survenue',
-      returnCode: body['returnCode'],
+      returnCode: body['returnCode']?.toString(),
       statusCode: response.statusCode,
       details: body['details'],
     );
@@ -70,6 +70,20 @@ class TopUpException implements Exception {
   bool get isNumberBlockedError => returnCode == '2';
   bool get isPostpaidError => returnCode == '3';
   bool get isNumberExpiredError => returnCode == '5';
+
+  /// Vrai quand on ne sait pas si l'opération a eu lieu : aucune réponse
+  /// (coupure, délai) ou erreur du serveur, qui a pu survenir après le débit.
+  /// Un code de refus connu de l'OCS reste un refus, quel que soit le statut.
+  bool get isOutcomeUnknown {
+    final isKnownRefusal = isInsufficientBalanceError ||
+        isNumberNotFoundError ||
+        isNumberBlockedError ||
+        isPostpaidError ||
+        isNumberExpiredError;
+    return statusCode == 0 ||
+        statusCode == 408 ||
+        (isServerError && !isKnownRefusal);
+  }
 
   // Message utilisateur amélioré
   String get userFriendlyMessage {

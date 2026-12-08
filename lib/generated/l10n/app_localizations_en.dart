@@ -602,6 +602,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'The connection dropped before the answer: the purchase may have gone through. Check your balance or history before trying again.';
 
   @override
+  String get transferOutcomeUnknown =>
+      'No clear answer from the server: the transfer may have gone through. Check your balance or history before trying again.';
+
+  @override
+  String get rechargeOutcomeUnknown =>
+      'No clear answer from the server: the refill may have gone through. Check your balance or history before trying again.';
+
+  @override
   String get refillTitle => 'Credit Refill';
 
   @override

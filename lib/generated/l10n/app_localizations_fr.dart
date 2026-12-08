@@ -609,6 +609,14 @@ class AppLocalizationsFr extends AppLocalizations {
       'La connexion s\'est coupée avant la réponse : l\'achat a peut-être abouti. Vérifiez votre solde ou votre historique avant de réessayer.';
 
   @override
+  String get transferOutcomeUnknown =>
+      'Pas de réponse claire du serveur : le transfert a peut-être abouti. Vérifiez votre solde ou votre historique avant de recommencer.';
+
+  @override
+  String get rechargeOutcomeUnknown =>
+      'Pas de réponse claire du serveur : la recharge a peut-être abouti. Vérifiez votre solde ou votre historique avant de recommencer.';
+
+  @override
   String get refillTitle => 'Recharge de crédit';
 
   @override
