@@ -16,7 +16,8 @@ class BannerSlider extends StatefulWidget {
 }
 
 class _BannerSliderState extends State<BannerSlider> {
-  static const int _maxPages = 10000;
+  /// Page de départ, assez loin pour pouvoir aussi défiler vers l'arrière.
+  static const int _initialPage = 5000;
 
   List<PromoBanner> _banners = [];
   bool _isLoading = true;
@@ -26,7 +27,7 @@ class _BannerSliderState extends State<BannerSlider> {
   @override
   void initState() {
     super.initState();
-    _pageController = PageController(initialPage: _maxPages ~/ 2);
+    _pageController = PageController(initialPage: _initialPage);
     _loadBanners();
   }
 
@@ -95,9 +96,11 @@ class _BannerSliderState extends State<BannerSlider> {
       children: [
         SizedBox(
           height: sliderHeight,
+          // Pas de `itemCount` : avec un nombre de pages fini, Flutter
+          // extrapole la longueur totale depuis le milieu, et les arrondis
+          // déclenchent son assertion « not an even multiple of itemExtent ».
           child: PageView.builder(
             controller: _pageController,
-            itemCount: _maxPages,
             itemBuilder: (context, index) {
               final banner = _banners[index % _banners.length];
               return GestureDetector(
