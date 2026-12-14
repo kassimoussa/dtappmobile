@@ -7,6 +7,7 @@ import 'package:dtservices/config/remote_config_service.dart';
 import 'package:dtservices/firebase/notification_service.dart';
 import 'package:dtservices/services/crash_reporting.dart';
 import 'package:dtservices/services/fcm_token_service.dart';
+import 'package:dtservices/services/notification_store.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -186,7 +187,10 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       case AppLifecycleState.resumed:
         // L'application est revenue au premier plan
         authProvider.appResumed().then((_) {
-          if (authProvider.sessionExpiredWhileAway) {
+          // Des rappels de forfait ont pu partir pendant l'absence.
+          if (!authProvider.sessionExpiredWhileAway) {
+            unawaited(NotificationStore().syncForfaitReminders());
+          } else {
             authProvider.clearSessionExpiredFlag();
             debugPrint('Session expirée — redirection vers login');
             NotificationService.navigatorKey.currentState?.pushAndRemoveUntil(

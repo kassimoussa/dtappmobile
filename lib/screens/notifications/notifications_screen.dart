@@ -3,6 +3,7 @@ import '../../constants/app_theme.dart';
 import '../../models/app_notification.dart';
 import '../../services/notification_store.dart';
 import '../../utils/responsive_size.dart';
+import '../forfaits_actifs/forfaits_actifs_screen.dart';
 
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
@@ -18,7 +19,21 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   void initState() {
     super.initState();
     _store.addListener(_onStoreChanged);
-    _store.markAllRead();
+    _open();
+  }
+
+  Future<void> _open() async {
+    // D'abord les rappels de forfait partis depuis, pour les compter comme lus.
+    await _store.syncForfaitReminders();
+    await _store.markAllRead();
+  }
+
+  /// Écran qu'ouvre le toucher d'une notification, s'il y en a un.
+  VoidCallback? _onTapFor(AppNotification notif) {
+    if (notif.channel != NotificationChannel.forfait) return null;
+    return () => Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const ForfaitsActifsScreen()),
+    );
   }
 
   @override
@@ -41,6 +56,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         return const Color(0xFFD32F2F);
       case NotificationChannel.promotions:
         return const Color(0xFF2E7D32);
+      case NotificationChannel.forfait:
+        return const Color(0xFFE65100);
     }
   }
 
@@ -52,6 +69,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         return Icons.shield_rounded;
       case NotificationChannel.promotions:
         return Icons.local_offer_rounded;
+      case NotificationChannel.forfait:
+        return Icons.hourglass_bottom_rounded;
     }
   }
 
@@ -63,6 +82,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         return 'Sécurité';
       case NotificationChannel.promotions:
         return 'Promotion';
+      case NotificationChannel.forfait:
+        return 'Forfait';
     }
   }
 
@@ -149,6 +170,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 channelIcon: _channelIcon(notifications[i].channel),
                 channelLabel: _channelLabel(notifications[i].channel),
                 timeAgo: _timeAgo(notifications[i].receivedAt),
+                onTap: _onTapFor(notifications[i]),
               ),
             ),
     );
@@ -197,6 +219,7 @@ class _NotificationTile extends StatelessWidget {
   final IconData channelIcon;
   final String channelLabel;
   final String timeAgo;
+  final VoidCallback? onTap;
 
   const _NotificationTile({
     required this.notif,
@@ -204,11 +227,12 @@ class _NotificationTile extends StatelessWidget {
     required this.channelIcon,
     required this.channelLabel,
     required this.timeAgo,
+    this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final card = Container(
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(AppTheme.radiusM),
@@ -294,9 +318,24 @@ class _NotificationTile extends StatelessWidget {
                 ],
               ),
             ),
+            if (onTap != null)
+              const Padding(
+                padding: EdgeInsets.only(left: 4, top: 8),
+                child: Icon(
+                  Icons.chevron_right_rounded,
+                  color: AppTheme.textSecondary,
+                  size: 20,
+                ),
+              ),
           ],
         ),
       ),
+    );
+    if (onTap == null) return card;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: card,
     );
   }
 }

@@ -100,6 +100,8 @@ class _BannerWidgetState extends State<_BannerWidget>
         return const Color(0xFFD32F2F);
       case NotificationChannel.promotions:
         return const Color(0xFF2E7D32);
+      case NotificationChannel.forfait:
+        return const Color(0xFFE65100);
     }
   }
 
@@ -111,6 +113,8 @@ class _BannerWidgetState extends State<_BannerWidget>
         return Icons.shield_rounded;
       case NotificationChannel.promotions:
         return Icons.local_offer_rounded;
+      case NotificationChannel.forfait:
+        return Icons.hourglass_bottom_rounded;
     }
   }
 

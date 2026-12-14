@@ -21,10 +21,6 @@ const _chPromotionsId = 'dtservices_promotions';
 const _chSecurityId = 'dtservices_security';
 const _chForfaitExpiryId = 'dtservices_forfait_expiry';
 
-/// `type` du payload des rappels d'expiration : le toucher ouvre « Mes
-/// forfaits » plutôt que la liste des notifications.
-const _forfaitExpiryType = 'forfait_expiry';
-
 /// Teinte de la petite icône de notification. Doit rester alignée sur
 /// `notification_accent` dans android/app/src/main/res/values/colors.xml,
 /// sinon les notifs FCM et les notifs locales n'ont pas la même couleur.
@@ -250,7 +246,8 @@ class NotificationService {
     if (payload == null || payload.isEmpty) return false;
     try {
       final data = jsonDecode(payload);
-      return data is Map && data['type'] == _forfaitExpiryType;
+      // Le toucher ouvre « Mes forfaits » plutôt que la liste des notifications.
+      return data is Map && data['type'] == AppNotification.forfaitExpiryType;
     } catch (_) {
       return false;
     }
@@ -330,6 +327,11 @@ class NotificationService {
           _chPromotionsId,
           Importance.defaultImportance,
           Priority.defaultPriority
+        ),
+      NotificationChannel.forfait => (
+          _chForfaitExpiryId,
+          Importance.high,
+          Priority.high
         ),
     };
 
@@ -424,7 +426,7 @@ class NotificationService {
           presentSound: true,
         ),
       );
-      final payload = jsonEncode({'type': _forfaitExpiryType});
+      final payload = jsonEncode({'type': AppNotification.forfaitExpiryType});
 
       for (final r in reminders) {
         await _localNotifications.zonedSchedule(

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/app_notification.dart';
+import 'forfait_reminder_inbox.dart';
 
 /// Persiste l'historique des notifications et le compteur de badge,
 /// scopés par numéro de téléphone pour éviter le mélange entre comptes.
@@ -32,6 +33,7 @@ class NotificationStore extends ChangeNotifier {
     if (phoneNumber.isNotEmpty) {
       await load();
       await _processPendingQueue();
+      await syncForfaitReminders();
     } else {
       notifyListeners();
     }
@@ -102,6 +104,49 @@ class NotificationStore extends ChangeNotifier {
     _badgeCount++;
     await _persist();
     notifyListeners();
+  }
+
+  /// Ajoute à l'historique les rappels d'expiration dont l'heure est passée
+  /// (voir [ForfaitReminderInbox]). Une seule ligne par forfait : le rappel
+  /// suivant la remplace, la remonte et la redonne à lire. À appeler quand l'app
+  /// revient : rien ne la prévient au départ d'un rappel. Ne lève jamais.
+  Future<void> syncForfaitReminders({DateTime? now}) async {
+    final phone = _phoneNumber;
+    if (phone.isEmpty) return;
+    try {
+      final due = await ForfaitReminderInbox.takeDue(phone, now: now);
+      if (due.isEmpty || phone != _phoneNumber) return;
+
+      for (final r in due) {
+        final index = _notifications.indexWhere((n) => n.id == r.key);
+        var alreadyCounted = false;
+        if (index >= 0) {
+          alreadyCounted = !_notifications[index].isRead;
+          _notifications.removeAt(index);
+        }
+        _notifications.add(
+          AppNotification(
+            id: r.key,
+            title: r.title,
+            body: r.body,
+            channel: NotificationChannel.forfait,
+            receivedAt: r.at,
+            data: const {'type': AppNotification.forfaitExpiryType},
+          ),
+        );
+        if (!alreadyCounted) _badgeCount++;
+      }
+
+      // Un rappel peut être plus ancien que des notifications déjà reçues.
+      _notifications.sort((a, b) => b.receivedAt.compareTo(a.receivedAt));
+      if (_notifications.length > _maxStored) {
+        _notifications = _notifications.sublist(0, _maxStored);
+      }
+      await _persist();
+      notifyListeners();
+    } catch (e) {
+      debugPrint('⚠️ NotificationStore: rappels de forfait: $e');
+    }
   }
 
   Future<void> markAllRead() async {

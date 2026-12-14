@@ -2,8 +2,12 @@ import 'dart:convert';
 
 import 'package:dtservices/firebase/notification_service.dart';
 import 'package:dtservices/generated/l10n/app_localizations.dart';
+import 'package:dtservices/models/app_notification.dart';
 import 'package:dtservices/models/forfait_actif2.dart';
+import 'package:dtservices/services/forfait_reminder_inbox.dart';
 import 'package:dtservices/services/forfait_reminder_planner.dart';
+import 'package:dtservices/services/notification_store.dart';
+import 'package:dtservices/services/user_session.dart';
 import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/timezone.dart' as tz;
@@ -23,11 +27,15 @@ class ForfaitReminderService {
   /// Au-delà, [isStale] demande une nouvelle synchronisation.
   static const refreshEvery = Duration(hours: 6);
 
-  /// Vrai si les rappels n'ont pas été synchronisés depuis [refreshEvery].
+  /// Vrai si les rappels n'ont pas été synchronisés depuis [refreshEvery], ou
+  /// s'ils n'ont jamais été notés pour l'écran des notifications (mise à jour de
+  /// l'app).
   static Future<bool> isStale() async {
     final prefs = await SharedPreferences.getInstance();
     final last = prefs.getInt(_kLastSync);
-    if (last == null) return true;
+    if (last == null || !prefs.containsKey(ForfaitReminderInbox.storageKey)) {
+      return true;
+    }
     final age = DateTime.now().millisecondsSinceEpoch - last;
     return age >= refreshEvery.inMilliseconds;
   }
@@ -83,12 +91,32 @@ class ForfaitReminderService {
       );
       final l10n = await _l10n();
 
+      final phone = await UserSession.getPhoneNumber();
+
       final reminders =
           <({int id, tz.TZDateTime at, String title, String body})>[];
+      final inbox = <PlannedReminder>[];
       for (final r in plan) {
         final text = ForfaitReminderPlanner.message(l10n, r);
         reminders.add((id: r.id, at: r.at, title: text.title, body: text.body));
+        if (phone == null) continue;
+        inbox.add(
+          PlannedReminder(
+            phone: phone,
+            key:
+                '${AppNotification.forfaitExpiryType}:${r.forfaitName}:'
+                '${r.expiresAt.millisecondsSinceEpoch}',
+            at: r.at,
+            title: text.title,
+            body: text.body,
+          ),
+        );
       }
+      // Avant la programmation : l'écran des notifications reste juste même si
+      // le téléphone refuse les rappels.
+      await ForfaitReminderInbox.replace(inbox);
+      await NotificationStore().syncForfaitReminders();
+
       final scheduled = await NotificationService().replaceForfaitReminders(
         reminders,
       );
@@ -107,6 +135,12 @@ class ForfaitReminderService {
   /// continuer à prévenir. Les choix par forfait sont gardés.
   static Future<void> cancelAll() async {
     await NotificationService().cancelForfaitReminders();
+    // Les rappels déjà partis restent dans l'historique du compte.
+    try {
+      await ForfaitReminderInbox.replace(const []);
+    } catch (e) {
+      debugPrint("⚠️ Rappels notés non effacés: $e");
+    }
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(_kLastSync);

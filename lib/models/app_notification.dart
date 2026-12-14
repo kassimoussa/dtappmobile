@@ -1,8 +1,11 @@
 import 'dart:convert';
 
-enum NotificationChannel { transactions, promotions, security }
+enum NotificationChannel { transactions, promotions, security, forfait }
 
 class AppNotification {
+  /// `type` des rappels d'expiration d'un forfait.
+  static const forfaitExpiryType = 'forfait_expiry';
+
   final String id;
   final String title;
   final String body;
@@ -32,6 +35,8 @@ class AppNotification {
       case 'security':
       case 'otp':
         return NotificationChannel.security;
+      case forfaitExpiryType:
+        return NotificationChannel.forfait;
       default:
         return NotificationChannel.promotions;
     }
