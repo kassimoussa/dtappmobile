@@ -1732,7 +1732,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get fixedNumberFormatError =>
-      'Le numéro doit commencer par 21 ou 27 (ou 25321, 25327) et contenir 8 ou 11 chiffres';
+      'Saisissez un numéro fixe à 8 chiffres commençant par 21 ou 27.';
 
   @override
   String get fixedLinePinLabel => 'Code PIN de la ligne';
@@ -1747,7 +1747,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get fixedLinePinWrong =>
-      'Numéro ou code PIN incorrect. Après plusieurs essais infructueux, la ligne est bloquée quelques minutes.';
+      'Numéro ou code PIN incorrect. Vérifiez les deux : après plusieurs essais, la ligne est bloquée quelques minutes.';
 
   @override
   String get fixedLinePinInvalid =>
@@ -1755,20 +1755,20 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String fixedLinePinLocked(String time) {
-    return 'Trop de tentatives. Réessayez dans $time.';
+    return 'Ligne bloquée après plusieurs essais. Réessayez dans $time.';
   }
 
   @override
   String get fixedLinePinLockedLater =>
-      'Trop de tentatives. Réessayez plus tard.';
+      'Ligne bloquée après plusieurs essais. Réessayez plus tard.';
 
   @override
   String get fixedLinePinTooManyRequests =>
-      'Trop de requêtes. Réessayez dans un instant.';
+      'Trop de demandes en peu de temps. Réessayez dans un instant.';
 
   @override
   String get fixedLinePinUnavailable =>
-      'Service momentanément indisponible. Réessayez.';
+      'Vérification impossible pour le moment. Vérifiez votre connexion et réessayez.';
 
   @override
   String get fixedLinePinForgot =>

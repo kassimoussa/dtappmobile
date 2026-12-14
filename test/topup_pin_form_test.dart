@@ -52,6 +52,17 @@ Finder get _numberField => find.byType(TextFormField).at(0);
 Finder get _pinField => find.byType(TextFormField).at(1);
 Finder get _submit => find.text('Consulter');
 
+/// Le champ est-il en rouge ?
+bool _inError(WidgetTester tester, Finder field) {
+  final decoration =
+      tester
+          .widget<InputDecorator>(
+            find.descendant(of: field, matching: find.byType(InputDecorator)),
+          )
+          .decoration;
+  return decoration.errorText != null || decoration.error != null;
+}
+
 String _pinText(WidgetTester tester) =>
     tester
         .widget<EditableText>(
@@ -192,6 +203,9 @@ void main() {
         find.textContaining('Numéro ou code PIN incorrect'),
         findsOneWidget,
       );
+      // Le serveur ne dit pas lequel est faux : les deux en rouge.
+      expect(_inError(tester, _numberField), isTrue);
+      expect(_inError(tester, _pinField), isTrue);
       expect(_pinText(tester), isEmpty);
       // Le bouton reste utilisable : l'utilisateur peut réessayer.
       expect(
@@ -218,6 +232,42 @@ void main() {
     await tester.pump();
 
     expect(find.textContaining('Numéro ou code PIN incorrect'), findsNothing);
+    expect(_inError(tester, _numberField), isFalse);
+  });
+
+  testWidgets('nouvel appui sans ressaisir le PIN : il est réclamé seul', (
+    tester,
+  ) async {
+    await _pumpScreen(tester);
+    await _submitWith(
+      tester,
+      (_) => http.Response('{"verified":false,"message":"x"}', 401),
+    );
+
+    await tester.tap(_submit);
+    await tester.pump();
+
+    expect(
+      find.text('Veuillez entrer le code PIN de votre ligne'),
+      findsOneWidget,
+    );
+    expect(_inError(tester, _numberField), isFalse);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('numéro mal formé : message entier, champ PIN intact', (
+    tester,
+  ) async {
+    await _pumpScreen(tester);
+    await tester.enterText(_numberField, '7712');
+    await tester.enterText(_pinField, '1234');
+    await tester.tap(_submit);
+    await tester.pump();
+
+    final message = find.textContaining('commençant par 21 ou 27');
+    expect(message, findsOneWidget);
+    expect(tester.widget<Text>(message).maxLines, 3);
+    expect(_inError(tester, _pinField), isFalse);
   });
 
   testWidgets('verrou : décompte affiché et bouton bloqué jusqu\'à la fin', (
@@ -234,9 +284,11 @@ void main() {
     );
 
     expect(
-      find.text('Trop de tentatives. Réessayez dans 0:03.'),
+      find.text('Ligne bloquée après plusieurs essais. Réessayez dans 0:03.'),
       findsOneWidget,
     );
+    expect(_inError(tester, _numberField), isFalse);
+    expect(_inError(tester, _pinField), isFalse);
     expect(
       tester
           .widget<ElevatedButton>(find.byType(ElevatedButton).first)
@@ -246,7 +298,7 @@ void main() {
 
     await tester.pump(const Duration(seconds: 3));
 
-    expect(find.textContaining('Trop de tentatives'), findsNothing);
+    expect(find.textContaining('Ligne bloquée'), findsNothing);
     expect(
       tester
           .widget<ElevatedButton>(find.byType(ElevatedButton).first)
@@ -266,10 +318,12 @@ void main() {
       );
 
       expect(
-        find.text('Service momentanément indisponible. Réessayez.'),
+        find.textContaining('Vérification impossible pour le moment'),
         findsOneWidget,
       );
       expect(find.textContaining('incorrect'), findsNothing);
+      expect(_inError(tester, _numberField), isFalse);
+      expect(_inError(tester, _pinField), isFalse);
     },
   );
 

@@ -3167,7 +3167,7 @@ abstract class AppLocalizations {
   /// No description provided for @fixedNumberFormatError.
   ///
   /// In fr, this message translates to:
-  /// **'Le numéro doit commencer par 21 ou 27 (ou 25321, 25327) et contenir 8 ou 11 chiffres'**
+  /// **'Saisissez un numéro fixe à 8 chiffres commençant par 21 ou 27.'**
   String get fixedNumberFormatError;
 
   /// No description provided for @fixedLinePinLabel.
@@ -3191,7 +3191,7 @@ abstract class AppLocalizations {
   /// No description provided for @fixedLinePinWrong.
   ///
   /// In fr, this message translates to:
-  /// **'Numéro ou code PIN incorrect. Après plusieurs essais infructueux, la ligne est bloquée quelques minutes.'**
+  /// **'Numéro ou code PIN incorrect. Vérifiez les deux : après plusieurs essais, la ligne est bloquée quelques minutes.'**
   String get fixedLinePinWrong;
 
   /// No description provided for @fixedLinePinInvalid.
@@ -3203,25 +3203,25 @@ abstract class AppLocalizations {
   /// No description provided for @fixedLinePinLocked.
   ///
   /// In fr, this message translates to:
-  /// **'Trop de tentatives. Réessayez dans {time}.'**
+  /// **'Ligne bloquée après plusieurs essais. Réessayez dans {time}.'**
   String fixedLinePinLocked(String time);
 
   /// No description provided for @fixedLinePinLockedLater.
   ///
   /// In fr, this message translates to:
-  /// **'Trop de tentatives. Réessayez plus tard.'**
+  /// **'Ligne bloquée après plusieurs essais. Réessayez plus tard.'**
   String get fixedLinePinLockedLater;
 
   /// No description provided for @fixedLinePinTooManyRequests.
   ///
   /// In fr, this message translates to:
-  /// **'Trop de requêtes. Réessayez dans un instant.'**
+  /// **'Trop de demandes en peu de temps. Réessayez dans un instant.'**
   String get fixedLinePinTooManyRequests;
 
   /// No description provided for @fixedLinePinUnavailable.
   ///
   /// In fr, this message translates to:
-  /// **'Service momentanément indisponible. Réessayez.'**
+  /// **'Vérification impossible pour le moment. Vérifiez votre connexion et réessayez.'**
   String get fixedLinePinUnavailable;
 
   /// No description provided for @fixedLinePinForgot.

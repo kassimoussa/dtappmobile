@@ -32,8 +32,13 @@ class _TopUpHomeScreenState extends State<TopUpHomeScreen> {
   final TextEditingController _pinController = TextEditingController();
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
 
-  /// Message du serveur sous le champ PIN (PIN faux, service indisponible…).
-  String? _pinError;
+  /// Saisie refusée par le serveur. Il ne dit pas si c'est le numéro ou le PIN
+  /// qui est faux : les deux champs passent en rouge.
+  String? _credentialsError;
+
+  /// Vérification impossible sans que la saisie soit en cause (panne, trop de
+  /// demandes) : affiché à part, aucun champ en rouge.
+  String? _serviceError;
 
   /// Secondes restantes avant de pouvoir réessayer (verrou anti brute-force).
   int _lockSeconds = 0;
@@ -149,6 +154,9 @@ class _TopUpHomeScreenState extends State<TopUpHomeScreen> {
 
   Future<void> _consultBalances() async {
     if (_submitting || _lockSeconds > 0) return;
+    // Avant la validation : un champ ne peut pas porter à la fois l'erreur du
+    // serveur et la sienne.
+    _clearServerError();
     if (!_formKey.currentState!.validate()) return;
 
     final topUpProvider = context.read<TopUpProvider>();
@@ -156,10 +164,7 @@ class _TopUpHomeScreenState extends State<TopUpHomeScreen> {
     final number = _fixedNumberController.text.trim();
     final pin = _pinController.text;
 
-    setState(() {
-      _submitting = true;
-      _pinError = null;
-    });
+    setState(() => _submitting = true);
 
     final result = await topUpProvider.signIn(fixedNumber: number, pin: pin);
 
@@ -176,19 +181,19 @@ class _TopUpHomeScreenState extends State<TopUpHomeScreen> {
           // renvoyé vers la connexion, rien à dire ici.
           break;
         case FixedLinePinStatus.wrongPin:
-          _pinError = l10n.fixedLinePinWrong;
+          _credentialsError = l10n.fixedLinePinWrong;
         case FixedLinePinStatus.invalidFormat:
-          _pinError = l10n.fixedLinePinInvalid;
+          _credentialsError = l10n.fixedLinePinInvalid;
         case FixedLinePinStatus.locked:
           if (result.retryAfterSeconds != null) {
             _startLockCountdown(result.retryAfterSeconds!);
           } else {
-            _pinError = l10n.fixedLinePinLockedLater;
+            _serviceError = l10n.fixedLinePinLockedLater;
           }
         case FixedLinePinStatus.tooManyRequests:
-          _pinError = l10n.fixedLinePinTooManyRequests;
+          _serviceError = l10n.fixedLinePinTooManyRequests;
         case FixedLinePinStatus.unavailable:
-          _pinError = l10n.fixedLinePinUnavailable;
+          _serviceError = l10n.fixedLinePinUnavailable;
       }
     });
   }
@@ -344,6 +349,10 @@ class _TopUpHomeScreenState extends State<TopUpHomeScreen> {
 
   Widget _buildInputForm(TopUpProvider provider) {
     final l10n = AppLocalizations.of(context)!;
+    final notice =
+        _lockSeconds > 0
+            ? l10n.fixedLinePinLocked(_formatCountdown(_lockSeconds))
+            : _serviceError;
     return Padding(
       padding: EdgeInsets.all(ResponsiveSize.getWidth(AppTheme.spacingM)),
       child: Card(
@@ -387,6 +396,12 @@ class _TopUpHomeScreenState extends State<TopUpHomeScreen> {
                     labelText: l10n.fixedLineNumberKey,
                     hintText: l10n.fixedLineNumberHint,
                     prefixIcon: const Icon(Icons.phone, color: AppTheme.dtBlue),
+                    errorMaxLines: 3,
+                    // Rouge sans texte : le message est sous le champ PIN.
+                    error:
+                        _credentialsError != null
+                            ? const SizedBox.shrink()
+                            : null,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(
                         ResponsiveSize.getWidth(AppTheme.radiusS),
@@ -452,9 +467,7 @@ class _TopUpHomeScreenState extends State<TopUpHomeScreen> {
                         ),
                       ),
                     ),
-                    errorText: _lockSeconds > 0
-                        ? l10n.fixedLinePinLocked(_formatCountdown(_lockSeconds))
-                        : _pinError,
+                    errorText: _credentialsError,
                     errorMaxLines: 3,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(
@@ -469,6 +482,7 @@ class _TopUpHomeScreenState extends State<TopUpHomeScreen> {
                     ),
                   ),
                 ),
+                if (notice != null) _buildNotice(notice),
                 SizedBox(height: ResponsiveSize.getHeight(AppTheme.spacingL)),
                 DtButton.primary(
                   label: l10n.consult,
@@ -485,7 +499,47 @@ class _TopUpHomeScreenState extends State<TopUpHomeScreen> {
 
   /// Efface le message du serveur dès que l'utilisateur corrige sa saisie.
   void _clearServerError() {
-    if (_pinError != null) setState(() => _pinError = null);
+    if (_credentialsError == null && _serviceError == null) return;
+    setState(() {
+      _credentialsError = null;
+      _serviceError = null;
+    });
+  }
+
+  /// Panne, blocage ou trop de demandes : ce n'est pas une faute de saisie.
+  Widget _buildNotice(String message) {
+    return Container(
+      width: double.infinity,
+      margin: EdgeInsets.only(top: ResponsiveSize.getHeight(AppTheme.spacingM)),
+      padding: EdgeInsets.all(ResponsiveSize.getWidth(12)),
+      decoration: BoxDecoration(
+        color: Colors.orange.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(
+          ResponsiveSize.getWidth(AppTheme.radiusS),
+        ),
+        border: Border.all(color: Colors.orange.withValues(alpha: 0.3)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            Icons.warning_amber_rounded,
+            color: Colors.orange.shade800,
+            size: 20,
+          ),
+          SizedBox(width: ResponsiveSize.getWidth(8)),
+          Expanded(
+            child: Text(
+              message,
+              style: TextStyle(
+                fontSize: ResponsiveSize.getFontSize(13),
+                color: Colors.orange.shade900,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _buildLoadingState() {

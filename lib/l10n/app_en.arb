@@ -673,13 +673,13 @@
 
     "quickActions": "Quick Actions",
     "fixedNumberRequired": "Please enter a landline number",
-    "fixedNumberFormatError": "Number must start with 21 or 27 (or 25321, 25327) and contain 8 or 11 digits",
+    "fixedNumberFormatError": "Enter an 8-digit landline number starting with 21 or 27.",
     "fixedLinePinLabel": "Line PIN code",
     "fixedLinePinRequired": "Please enter your line PIN code",
     "fixedLinePinFormatError": "The PIN code has 3 to 12 digits",
-    "fixedLinePinWrong": "Incorrect number or PIN code. After several failed attempts, the line is locked for a few minutes.",
+    "fixedLinePinWrong": "Incorrect number or PIN code. Check both: after several attempts, the line is locked for a few minutes.",
     "fixedLinePinInvalid": "Invalid number or PIN code. Check what you entered.",
-    "fixedLinePinLocked": "Too many attempts. Try again in {time}.",
+    "fixedLinePinLocked": "Line locked after several attempts. Try again in {time}.",
     "@fixedLinePinLocked": {
       "placeholders": {
         "time": {
@@ -687,9 +687,9 @@
         }
       }
     },
-    "fixedLinePinLockedLater": "Too many attempts. Try again later.",
-    "fixedLinePinTooManyRequests": "Too many requests. Please try again in a moment.",
-    "fixedLinePinUnavailable": "Service temporarily unavailable. Please try again.",
+    "fixedLinePinLockedLater": "Line locked after several attempts. Try again later.",
+    "fixedLinePinTooManyRequests": "Too many requests in a short time. Try again in a moment.",
+    "fixedLinePinUnavailable": "We can't check your line right now. Check your connection and try again.",
     "fixedLinePinForgot": "Forgot your PIN code? Contact Djibouti Telecom customer service.",
     "fixedHistory": "Landline\nHistory",
     "confirm": "Confirm",
