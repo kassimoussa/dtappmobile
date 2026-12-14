@@ -32,11 +32,22 @@ class NotificationStore extends ChangeNotifier {
     _badgeCount = 0;
     if (phoneNumber.isNotEmpty) {
       await load();
-      await _processPendingQueue();
-      await syncForfaitReminders();
+      await catchUp();
     } else {
       notifyListeners();
     }
+  }
+
+  /// Récupère ce qui est arrivé sans que l'app le sache : les pushes reçus en
+  /// arrière-plan et les rappels de forfait partis. À appeler quand l'app
+  /// revient. Ne lève jamais.
+  Future<void> catchUp() async {
+    try {
+      await _processPendingQueue();
+    } catch (e) {
+      debugPrint('⚠️ NotificationStore: file en attente illisible: $e');
+    }
+    await syncForfaitReminders();
   }
 
   /// Traite les notifications reçues hors app (background handler isolate).
@@ -44,6 +55,9 @@ class NotificationStore extends ChangeNotifier {
     if (_phoneNumber.isEmpty) return;
     const kPendingQueue = 'notif_pending_queue';
     final prefs = await SharedPreferences.getInstance();
+    // La file est écrite par un autre isolate : sans relire le disque, la copie
+    // en mémoire de celui-ci ne la voit pas.
+    await prefs.reload();
     final raw = prefs.getStringList(kPendingQueue) ?? [];
     if (raw.isEmpty) return;
 
@@ -98,6 +112,9 @@ class NotificationStore extends ChangeNotifier {
     // évite de la stocker et de la compter deux fois.
     if (_notifications.any((n) => n.id == notif.id)) return;
     _notifications.insert(0, notif);
+    // Un message mis en file en arrière-plan peut être plus ancien que d'autres
+    // déjà là.
+    _notifications.sort((a, b) => b.receivedAt.compareTo(a.receivedAt));
     if (_notifications.length > _maxStored) {
       _notifications = _notifications.sublist(0, _maxStored);
     }

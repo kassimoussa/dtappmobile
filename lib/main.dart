@@ -187,16 +187,16 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       case AppLifecycleState.resumed:
         // L'application est revenue au premier plan
         authProvider.appResumed().then((_) {
-          // Des rappels de forfait ont pu partir pendant l'absence.
-          if (!authProvider.sessionExpiredWhileAway) {
-            unawaited(NotificationStore().syncForfaitReminders());
-          } else {
+          if (authProvider.sessionExpiredWhileAway) {
             authProvider.clearSessionExpiredFlag();
             debugPrint('Session expirée — redirection vers login');
             NotificationService.navigatorKey.currentState?.pushAndRemoveUntil(
               MaterialPageRoute(builder: (_) => const LoginScreen()),
               (route) => false,
             );
+          } else if (authProvider.isAuthenticated) {
+            // Pushes reçus et rappels de forfait partis pendant l'absence.
+            unawaited(NotificationStore().catchUp());
           }
         });
         break;

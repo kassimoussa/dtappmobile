@@ -23,8 +23,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   Future<void> _open() async {
-    // D'abord les rappels de forfait partis depuis, pour les compter comme lus.
-    await _store.syncForfaitReminders();
+    // D'abord ce qui est arrivé depuis, pour le compter comme lu.
+    await _store.catchUp();
     await _store.markAllRead();
   }
 

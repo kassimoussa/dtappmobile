@@ -73,13 +73,17 @@ const _chForfaitExpiry = AndroidNotificationChannel(
 /// Clé SharedPreferences pour les notifs reçues hors app.
 const _kPendingQueue = 'notif_pending_queue';
 
+@visibleForTesting
 @pragma('vm:entry-point')
-Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
+Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   debugPrint('📩 Message reçu en arrière-plan : ${message.notification?.title}');
   if (message.notification == null) return;
 
   // Stocker dans la file d'attente (SharedPreferences lisible depuis un isolate)
   final prefs = await SharedPreferences.getInstance();
+  // Cet isolate reste en vie : sans relire le disque, il remettrait dans la file
+  // des messages que l'app a déjà traités.
+  await prefs.reload();
   final raw = prefs.getStringList(_kPendingQueue) ?? [];
   raw.add(jsonEncode({
     // Id stable de FCM : permet de dédupliquer si l'utilisateur tape la notif,
@@ -146,7 +150,7 @@ class NotificationService {
     await _ensureLocalInit();
     await NotificationStore().load();
 
-    FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
+    FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
 
     // Foreground → bannière in-app + stockage
     FirebaseMessaging.onMessage.listen((RemoteMessage message) {
