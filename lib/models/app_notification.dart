@@ -30,6 +30,7 @@ class AppNotification {
       case 'voucher_refill':
       case 'offer_purchase':
       case 'offer_gift':
+      case 'voucher_gift_received': // recharge cadeau, côté bénéficiaire
       case 'low_balance':
         return NotificationChannel.transactions;
       case 'security':
