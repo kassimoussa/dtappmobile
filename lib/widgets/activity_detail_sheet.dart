@@ -4,6 +4,7 @@ import '../constants/app_theme.dart';
 import '../utils/responsive_size.dart';
 import '../models/activity.dart';
 import '../generated/l10n/app_localizations.dart';
+import '../services/recipient_name_service.dart';
 import '../utils/receipt.dart';
 import 'dt_button.dart';
 
@@ -17,10 +18,49 @@ Future<void> showActivityDetailSheet(BuildContext context, Activity activity) {
   );
 }
 
-class ActivityDetailSheet extends StatelessWidget {
+class ActivityDetailSheet extends StatefulWidget {
   final Activity activity;
 
   const ActivityDetailSheet({super.key, required this.activity});
+
+  @override
+  State<ActivityDetailSheet> createState() => _ActivityDetailSheetState();
+}
+
+class _ActivityDetailSheetState extends State<ActivityDetailSheet> {
+  Activity get activity => widget.activity;
+
+  /// Nom de l'autre personne (destinataire, ou expéditeur d'un crédit reçu),
+  /// quand on le connaît. C'est le nom d'aujourd'hui, pas celui du jour de
+  /// l'opération. Il a sa ligne dans le tableau, comme dans le reçu.
+  String? _otherName;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadOtherName();
+  }
+
+  Future<void> _loadOtherName() async {
+    final number = _otherPartyNumber;
+    if (number == null) return;
+    final name = await RecipientNameService.displayName(number);
+    if (!mounted || name == null) return;
+    setState(() => _otherName = name);
+  }
+
+  /// Le numéro dont on cherche le nom : celui de la ligne « De » ou
+  /// « Destinataire » du tableau. Jamais une ligne fixe, qui n'a pas de nom
+  /// d'abonné mobile.
+  String? get _otherPartyNumber {
+    final sender = _senderMsisdn;
+    if (sender != null) return sender;
+    final fixedLine = _fixedLineNumber;
+    if (fixedLine != null && fixedLine.isNotEmpty) return null;
+    final beneficiary = activity.beneficiaryMsisdn;
+    if (beneficiary == null || beneficiary.isEmpty) return null;
+    return _cleanPhoneNumber(beneficiary);
+  }
 
   // Types pour lesquels displayTitle contient déjà le nom de l'offre/package :
   // la description brute de l'API ne fait alors que répéter la même info.
@@ -169,6 +209,7 @@ class ActivityDetailSheet extends StatelessWidget {
     AppLocalizations l10n, {
     required bool showGenericDescriptionRow,
     required String totalPrefix,
+    String? otherName,
   }) {
     final sender = _senderMsisdn;
     final fixedLine = _fixedLineNumber;
@@ -181,12 +222,18 @@ class ActivityDetailSheet extends StatelessWidget {
     return [
       (label: l10n.transactionId, value: activity.transactionNo),
       (label: l10n.dateKey, value: activity.formattedDate),
-      if (sender != null)
-        (label: l10n.fromLabel, value: sender)
-      else if (fixedLine != null && fixedLine.isNotEmpty)
+      // Le nom, quand on en connaît un, sur sa propre ligne sous le numéro.
+      if (sender != null) ...[
+        (label: l10n.fromLabel, value: sender),
+        if (otherName != null)
+          (label: l10n.recipientNameLabel, value: otherName),
+      ] else if (fixedLine != null && fixedLine.isNotEmpty)
         (label: l10n.rechargedLineLabel, value: fixedLine)
-      else if (beneficiary != null && beneficiary.isNotEmpty)
+      else if (beneficiary != null && beneficiary.isNotEmpty) ...[
         (label: l10n.beneficiaryLabel, value: _cleanPhoneNumber(beneficiary)),
+        if (otherName != null)
+          (label: l10n.recipientNameLabel, value: otherName),
+      ],
       if (packageCode != null && packageCode.isNotEmpty)
         (label: l10n.packageCodeLabel, value: packageCode),
       // Sans frais, la ligne « Montant » ferait doublon avec le total
@@ -238,6 +285,7 @@ class ActivityDetailSheet extends StatelessWidget {
       l10n,
       showGenericDescriptionRow: showGenericDescriptionRow,
       totalPrefix: amountPrefix,
+      otherName: _otherName,
     );
 
     return Container(
@@ -410,6 +458,7 @@ class ActivityDetailSheet extends StatelessWidget {
                                 showGenericDescriptionRow:
                                     showGenericDescriptionRow,
                                 totalPrefix: '',
+                                otherName: _otherName,
                               ),
                             ).share(buttonContext),
                       ),
