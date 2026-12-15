@@ -10,7 +10,15 @@ class EditProfileScreen extends StatefulWidget {
   final String? initialName;
   final String? initialEmail;
 
-  const EditProfileScreen({super.key, this.initialName, this.initialEmail});
+  /// Réglage « Afficher mon nom aux autres abonnés » au moment d'ouvrir l'écran.
+  final bool initialShowName;
+
+  const EditProfileScreen({
+    super.key,
+    this.initialName,
+    this.initialEmail,
+    this.initialShowName = true,
+  });
 
   @override
   State<EditProfileScreen> createState() => _EditProfileScreenState();
@@ -21,6 +29,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   late TextEditingController _nameController;
   late TextEditingController _emailController;
 
+  late bool _showName;
+
   bool _isSaving = false;
   String? _errorMessage;
 
@@ -29,6 +39,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     super.initState();
     _nameController = TextEditingController(text: widget.initialName ?? '');
     _emailController = TextEditingController(text: widget.initialEmail ?? '');
+    _showName = widget.initialShowName;
   }
 
   @override
@@ -50,6 +61,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       final success = await ProfileService.updateUserProfile(
         name: _nameController.text.trim(),
         email: _emailController.text.trim(),
+        // Seulement si changé : sans le champ, le serveur garde son réglage.
+        showName: _showName == widget.initialShowName ? null : _showName,
       );
 
       if (mounted) {
@@ -205,6 +218,18 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 ),
                 validator: _validateEmail,
                 keyboardType: TextInputType.emailAddress,
+              ),
+              SizedBox(height: ResponsiveSize.getHeight(AppTheme.spacingM)),
+              SwitchListTile(
+                key: const Key('showNameSwitch'),
+                contentPadding: EdgeInsets.zero,
+                activeThumbColor: AppTheme.dtBlue,
+                title: Text(l10n.showNameLabel),
+                subtitle: Text(l10n.showNameHint),
+                value: _showName,
+                onChanged: _isSaving
+                    ? null
+                    : (value) => setState(() => _showName = value),
               ),
               SizedBox(height: ResponsiveSize.getHeight(AppTheme.spacingXL)),
                           if (_errorMessage != null) _buildErrorMessage(),

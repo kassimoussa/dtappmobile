@@ -64,6 +64,7 @@ class ProfileService {
   static Future<bool> updateUserProfile({
     required String name,
     required String email,
+    bool? showName,
   }) async {
     try {
       // Vérifier l'authentification
@@ -76,7 +77,7 @@ class ProfileService {
       debugPrint('Update Profile: mise à jour du profil');
 
       // Préparer les données
-      final payload = {'session_token': sessionToken};
+      final payload = <String, dynamic>{'session_token': sessionToken};
 
       // Ajouter seulement les champs non vides
       if (name.isNotEmpty) {
@@ -84,6 +85,11 @@ class ProfileService {
       }
       if (email.isNotEmpty) {
         payload['email'] = email;
+      }
+      // Absent, le champ laisse le réglage tel qu'il est sur le serveur : on
+      // ne l'envoie que lorsque l'utilisateur l'a changé.
+      if (showName != null) {
+        payload['show_name'] = showName;
       }
 
       debugPrint('Update Profile payload: ${jsonEncode(payload)}');

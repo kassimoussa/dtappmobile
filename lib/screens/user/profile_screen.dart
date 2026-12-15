@@ -13,6 +13,7 @@ import '../settings/about_screen.dart';
 import '../../config/remote_config_service.dart';
 import '../../constants/app_theme.dart';
 import '../../utils/responsive_size.dart';
+import '../../services/profile_cache.dart';
 import '../../services/profile_service.dart';
 import '../../generated/l10n/app_localizations.dart';
 import '../settings/language_selection_screen.dart';
@@ -43,6 +44,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   String? _phoneNumber;
   String? _currentName;
   String? _currentEmail;
+  bool _showName = true;
 
   @override
   void initState() {
@@ -60,6 +62,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         _phoneNumber = userData['phone_number'];
         _currentName = userData['name'];
         _currentEmail = userData['email'];
+        _showName = ProfileCache.showName(cached);
         _isLoading = false;
         _errorMessage = null;
       });
@@ -81,6 +84,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           _phoneNumber = userData['phone_number'];
           _currentName = userData['name'];
           _currentEmail = userData['email'];
+          _showName = ProfileCache.showName(profileData);
           _isLoading = false;
         });
       } else if (cached == null && mounted) {
@@ -295,6 +299,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             (context) => EditProfileScreen(
               initialName: _currentName,
               initialEmail: _currentEmail,
+              initialShowName: _showName,
             ),
       ),
     );

@@ -262,6 +262,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String get emailHint => 'exemple@email.com';
 
   @override
+  String get showNameLabel => 'Afficher mon nom aux autres abonnés';
+
+  @override
+  String get showNameHint =>
+      'Quand quelqu\'un saisit votre numéro avant de vous envoyer un forfait, du crédit ou une recharge, il voit votre prénom et l\'initiale de votre nom (par exemple « Moussa A. »).';
+
+  @override
   String get phoneNumber => 'Numéro de téléphone';
 
   @override
@@ -1999,7 +2006,8 @@ class AppLocalizationsFr extends AppLocalizations {
   String get privacyPolicyTitle => 'Politique de confidentialité';
 
   @override
-  String get privacyPolicyLastUpdated => 'Dernière mise à jour : 2 août 2026';
+  String get privacyPolicyLastUpdated =>
+      'Dernière mise à jour : 15 décembre 2026';
 
   @override
   String get privacyPolicyScrollInfo =>

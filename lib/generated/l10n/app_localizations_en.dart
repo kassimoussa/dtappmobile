@@ -258,6 +258,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get emailHint => 'example@email.com';
 
   @override
+  String get showNameLabel => 'Show my name to other subscribers';
+
+  @override
+  String get showNameHint =>
+      'When someone enters your number before sending you a package, credit or a top-up, they see your first name and the initial of your surname (for example “Moussa A.”).';
+
+  @override
   String get phoneNumber => 'Phone Number';
 
   @override
@@ -1964,7 +1971,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get privacyPolicyTitle => 'Privacy Policy';
 
   @override
-  String get privacyPolicyLastUpdated => 'Last updated: August 2, 2026';
+  String get privacyPolicyLastUpdated => 'Last updated: December 15, 2026';
 
   @override
   String get privacyPolicyScrollInfo =>

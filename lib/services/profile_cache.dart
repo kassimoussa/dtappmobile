@@ -17,6 +17,19 @@ class ProfileCache {
 
   static void clear() => profile.value = null;
 
+  /// Réglage « Afficher mon nom aux autres abonnés » d'après [data] (le `data`
+  /// de `/mobile/profile` ou de `/mobile/update-profile`). Vrai par défaut,
+  /// comme sur le serveur : un profil qui n'en parle pas (ancien serveur,
+  /// réponse partielle) ne doit pas faire croire que le nom est masqué.
+  static bool showName(Map<String, dynamic>? data) {
+    final user = data?['user'];
+    final value =
+        (user is Map ? user['show_name'] : null) ?? data?['show_name'];
+    if (value is bool) return value;
+    if (value is num) return value != 0;
+    return true;
+  }
+
   /// Prénom d'après [data], ou `null` si le profil n'a pas de nom.
   ///
   /// Le backend ne stocke qu'un champ `name` libre : le prénom est son

@@ -566,6 +566,18 @@ abstract class AppLocalizations {
   /// **'exemple@email.com'**
   String get emailHint;
 
+  /// No description provided for @showNameLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Afficher mon nom aux autres abonnés'**
+  String get showNameLabel;
+
+  /// No description provided for @showNameHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Quand quelqu\'un saisit votre numéro avant de vous envoyer un forfait, du crédit ou une recharge, il voit votre prénom et l\'initiale de votre nom (par exemple « Moussa A. »).'**
+  String get showNameHint;
+
   /// No description provided for @phoneNumber.
   ///
   /// In fr, this message translates to:
@@ -3611,7 +3623,7 @@ abstract class AppLocalizations {
   /// No description provided for @privacyPolicyLastUpdated.
   ///
   /// In fr, this message translates to:
-  /// **'Dernière mise à jour : 2 août 2026'**
+  /// **'Dernière mise à jour : 15 décembre 2026'**
   String get privacyPolicyLastUpdated;
 
   /// No description provided for @privacyPolicyScrollInfo.
