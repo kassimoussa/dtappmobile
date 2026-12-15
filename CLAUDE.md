@@ -254,6 +254,12 @@ The app includes sophisticated phone number validation in `PhoneNumberValidator`
 - Tell a **known refusal** from an **unknown outcome**: `PurchaseOfferService` throws `PurchaseFailed` (server refusal or no session, message shown as is); any other exception, or a `TopUpException` with `statusCode == 0`, means the outcome is unknown and shows `purchaseOutcomeUnknown`. Never prefix a server refusal with "Erreur de connexion".
 - **Transfer and fixed-line top-up** follow the same rule, and also treat a 5xx or an unreadable answer as unknown (it may come after the debit): `TransferService` returns `outcomeUnknown`, top-ups use `TopUpException.isOutcomeUnknown`. Never show an exception's text to the user. Test: `test/payment_outcome_message_test.dart`.
 
+## Nom du destinataire
+
+- Les écrans de confirmation (forfait offert, transfert, recharge cadeau) montrent le nom du destinataire sur sa propre ligne, sous celle du numéro, et seulement s'il y en a un (`RecipientNameBuilder`, `lib/widgets/recipient_name_builder.dart` : ni ligne vide ni séparateur sans nom). Source : `RecipientNameService.lookup` (`lib/services/recipient_name_service.dart`) → `POST /api/mobile/recipient-name` `{msisdn}` (session obligatoire) → `data.name` ou `null`. Le serveur répond le même `null` pour un numéro inconnu, un abonné sans nom, un compte désactivé et un abonné qui a coupé le réglage : **l'app n'en déduit jamais qu'un numéro existe ou non**. Secours : nom du répertoire (`RecentRecipientsService.nameFor`), seulement quand le serveur n'en donne pas (`RecipientNameService.displayName`).
+- **Rien ne doit bloquer ni retarder un paiement** : 5 s de délai, aucun nouvel essai, toute panne = pas de nom, sans message. Aucune requête pour son propre numéro, un numéro invalide ou sans session (un 401 ferait terminer la session par `ApiClient`). Limites serveur : 20 appels/min et 200/jour par abonné ; un 429 met l'app en pause (`retry_after`). Réponses gardées 5 min **en mémoire seulement** (`RecipientNameCache`, vidée par `UserSession.clearSession`/`clearAllData`) : ce sont des noms de tiers, jamais sur disque.
+- Le serveur n'envoie que le prénom et l'initiale (« Moussa A. »). Tests : `test/recipient_name_service_test.dart`, `test/recipient_name_test.dart`.
+
 ## Links and cached data
 
 - **Server links** (banners, popups): open them only through `parseWebLink` (`lib/utils/safe_link.dart`): HTTPS only, no credentials in the URL.

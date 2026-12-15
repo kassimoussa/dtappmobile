@@ -5,6 +5,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../enums/payment_auth_method.dart';
 import 'persisted_api_cache.dart';
 import 'profile_cache.dart';
+import 'recipient_name_cache.dart';
 
 /// Service pour gérer la session utilisateur
 /// La session expire après 5 minutes d'inactivité. Elle survit à une mise en
@@ -311,6 +312,7 @@ class UserSession {
     _cachedHasPin = null;
     _backgroundedAt = null;
     ProfileCache.clear();
+    RecipientNameCache.clear();
 
     debugPrint(
       'Session utilisateur terminée - Numéro conservé pour réutilisation',
@@ -341,6 +343,7 @@ class UserSession {
     _cachedHasPin = null;
     _backgroundedAt = null;
     ProfileCache.clear();
+    RecipientNameCache.clear();
 
     debugPrint('Toutes les données utilisateur supprimées');
   }

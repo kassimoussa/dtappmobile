@@ -418,6 +418,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get totalDebit => 'Total to debit';
 
   @override
+  String get recipientNameLabel => 'Name';
+
+  @override
   String get dateKey => 'Date';
 
   @override
@@ -627,6 +630,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String refillRecipient(String phone) {
     return 'Recipient: $phone';
+  }
+
+  @override
+  String refillRecipientName(String name) {
+    return 'Name: $name';
   }
 
   @override

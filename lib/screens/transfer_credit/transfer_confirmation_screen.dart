@@ -17,6 +17,7 @@ import '../../generated/l10n/app_localizations.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/transaction_provider.dart';
 import '../../widgets/pin_verification_bottom_sheet.dart';
+import '../../widgets/recipient_name_builder.dart';
 
 class TransferConfirmationScreen extends StatefulWidget {
   final String phoneNumber;
@@ -149,6 +150,21 @@ class _TransferConfirmationScreenState extends State<TransferConfirmationScreen>
                     AppLocalizations.of(context)!.toLabel,
                     '+253 ${widget.recipient}',
                   ),
+                  // Le nom, quand on en connaît un, sur sa propre ligne.
+                  RecipientNameBuilder(
+                    number: widget.recipient,
+                    builder: (context, name) => Column(
+                      children: [
+                        Divider(
+                          height: ResponsiveSize.getHeight(AppTheme.spacingL),
+                        ),
+                        _buildDetailRow(
+                          AppLocalizations.of(context)!.recipientNameLabel,
+                          name,
+                        ),
+                      ],
+                    ),
+                  ),
                   Divider(height: ResponsiveSize.getHeight(AppTheme.spacingL)),
                   _buildDetailRow(
                     AppLocalizations.of(context)!.amountKey,
@@ -250,7 +266,20 @@ class _TransferConfirmationScreenState extends State<TransferConfirmationScreen>
   }
 
 
-  Widget _buildDetailRow(String label, String value, {bool isTotal = false}) {
+  Widget _buildDetailRow(
+    String label,
+    String value, {
+    bool isTotal = false,
+  }) {
+    final valueText = Text(
+      value,
+      textAlign: TextAlign.end,
+      style: TextStyle(
+        fontSize: ResponsiveSize.getFontSize(16),
+        fontWeight: FontWeight.bold,
+        color: isTotal ? AppTheme.dtBlue : AppTheme.dtBlue,
+      ),
+    );
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -262,14 +291,9 @@ class _TransferConfirmationScreenState extends State<TransferConfirmationScreen>
             fontWeight: isTotal ? FontWeight.bold : FontWeight.normal,
           ),
         ),
-        Text(
-          value,
-          style: TextStyle(
-            fontSize: ResponsiveSize.getFontSize(16),
-            fontWeight: FontWeight.bold,
-            color: isTotal ? AppTheme.dtBlue : AppTheme.dtBlue,
-          ),
-        ),
+        // Une valeur longue (un nom) passe à la ligne au lieu de pousser la
+        // ligne hors écran.
+        Flexible(child: valueText),
       ],
     );
   }

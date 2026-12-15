@@ -157,6 +157,18 @@ class RecentRecipientsService {
     _nameHints[number] = name.trim();
   }
 
+  /// Nom à montrer sous [rawNumber] : le contact choisi à l'instant dans le
+  /// répertoire, sinon celui retenu avec ce destinataire. Null si on ne le
+  /// connaît pas. Ne retient rien : voir [record].
+  static Future<String?> nameFor(String rawNumber, {String? owner}) async {
+    final number = RecipientBook.normalize(rawNumber);
+    if (number == null) return null;
+    final hint = _nameHints[number];
+    if (hint != null) return hint;
+    final saved = await load(owner: owner);
+    return saved.where((r) => r.number == number).firstOrNull?.name;
+  }
+
   /// Liste du compte connecté (ou de [owner]), favoris d'abord.
   static Future<List<SavedRecipient>> load({String? owner}) async {
     final key = await _key(owner);

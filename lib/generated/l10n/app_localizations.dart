@@ -872,6 +872,12 @@ abstract class AppLocalizations {
   /// **'Total à débiter'**
   String get totalDebit;
 
+  /// No description provided for @recipientNameLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nom'**
+  String get recipientNameLabel;
+
   /// No description provided for @dateKey.
   ///
   /// In fr, this message translates to:
@@ -1243,6 +1249,12 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Destinataire : {phone}'**
   String refillRecipient(String phone);
+
+  /// No description provided for @refillRecipientName.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nom : {name}'**
+  String refillRecipientName(String name);
 
   /// No description provided for @refillMyNumber.
   ///

@@ -16,6 +16,7 @@ import 'package:provider/provider.dart';
 import '../../generated/l10n/app_localizations.dart';
 import '../../providers/balance_provider.dart';
 import '../../providers/transaction_provider.dart';
+import '../../widgets/recipient_name_builder.dart';
 
 class RefillCodeScreen extends StatefulWidget {
   final String phoneNumber;
@@ -104,6 +105,20 @@ class _RefillCodeScreenState extends State<RefillCodeScreen> {
                                 color: Colors.grey[600],
                               ),
                             ),
+                            // Le nom, quand on en connaît un, sur sa propre ligne.
+                            if (widget.isGift)
+                              RecipientNameBuilder(
+                                number: widget.phoneNumber,
+                                builder: (context, name) => Text(
+                                  AppLocalizations.of(
+                                    context,
+                                  )!.refillRecipientName(name),
+                                  style: TextStyle(
+                                    fontSize: ResponsiveSize.getFontSize(16),
+                                    color: Colors.grey[600],
+                                  ),
+                                ),
+                              ),
 
                             const SizedBox(height: 32),
 

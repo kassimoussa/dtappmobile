@@ -22,6 +22,7 @@ import '../../providers/auth_provider.dart';
 import '../../providers/balance_provider.dart';
 import '../../providers/transaction_provider.dart';
 import '../../widgets/pin_verification_bottom_sheet.dart';
+import '../../widgets/recipient_name_builder.dart';
 import '../../widgets/screen_snack_bars.dart';
 
 class ForfaitConfirmationScreen extends StatefulWidget {
@@ -418,7 +419,20 @@ class _ForfaitConfirmationScreenState extends State<ForfaitConfirmationScreen>
       ),
       child: Column(
         children: [
-          _buildDetailRow(l10n.recipientLabel, widget.phoneNumber),
+          _buildDetailRow(
+            l10n.recipientLabel,
+            widget.phoneNumber,
+          ),
+          // Le nom, quand on en connaît un, sur sa propre ligne.
+          RecipientNameBuilder(
+            number: widget.phoneNumber,
+            builder: (context, name) => Column(
+              children: [
+                _buildDivider(),
+                _buildDetailRow(l10n.recipientNameLabel, name),
+              ],
+            ),
+          ),
           _buildDivider(),
           _buildDetailRow(l10n.priceLabel, '${widget.forfait.prix} DJF'),
           _buildDivider(),
@@ -494,6 +508,15 @@ class _ForfaitConfirmationScreenState extends State<ForfaitConfirmationScreen>
     bool isWarning = false,
   }) {
     final valueColor = isWarning ? Colors.orange : AppTheme.dtBlue;
+    final valueText = Text(
+      value,
+      textAlign: TextAlign.end,
+      style: TextStyle(
+        fontSize: ResponsiveSize.getFontSize(16),
+        fontWeight: FontWeight.bold,
+        color: valueColor,
+      ),
+    );
     return Padding(
       padding: EdgeInsets.symmetric(vertical: ResponsiveSize.getHeight(4)),
       child: Row(
@@ -507,14 +530,9 @@ class _ForfaitConfirmationScreenState extends State<ForfaitConfirmationScreen>
               fontWeight: isTotal ? FontWeight.bold : FontWeight.normal,
             ),
           ),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: ResponsiveSize.getFontSize(16),
-              fontWeight: FontWeight.bold,
-              color: valueColor,
-            ),
-          ),
+          // Une valeur longue (un nom) passe à la ligne au lieu de pousser la
+          // ligne hors écran.
+          Flexible(child: valueText),
         ],
       ),
     );

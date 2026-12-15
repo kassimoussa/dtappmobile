@@ -129,6 +129,7 @@
     "amountKey": "Amount",
     "feesKey": "Fees (5%)",
     "totalDebit": "Total to debit",
+    "recipientNameLabel": "Name",
     "dateKey": "Date",
     "currentBalanceFormat": "Current Balance: {balance} DJF",
     "@currentBalanceFormat": {
@@ -216,6 +217,14 @@
     "@refillRecipient": {
       "placeholders": {
         "phone": {
+          "type": "String"
+        }
+      }
+    },
+    "refillRecipientName": "Name: {name}",
+    "@refillRecipientName": {
+      "placeholders": {
+        "name": {
           "type": "String"
         }
       }
