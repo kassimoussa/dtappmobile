@@ -19,12 +19,47 @@ class ForfaitSuccessScreen extends StatefulWidget {
   final String phoneNumber;
   final double ancienSolde;
 
+  /// Nom du destinataire montré sur l'écran de confirmation, s'il y en avait
+  /// un : il a sa ligne ici et dans le reçu.
+  final String? recipientName;
+
   const ForfaitSuccessScreen({
     super.key,
     required this.forfait,
     required this.phoneNumber,
     required this.ancienSolde,
+    this.recipientName,
   });
+
+  /// Reçu à partager. Pas de solde : le reçu se montre à quelqu'un d'autre.
+  static Receipt receiptFor(
+    AppLocalizations l10n, {
+    required Forfait forfait,
+    required String phoneNumber,
+    String? recipientName,
+    required DateTime at,
+  }) {
+    return Receipt(
+      title: l10n.receiptPurchaseTitle,
+      lines: [
+        (label: l10n.packageLabel, value: forfait.nom),
+        (label: l10n.recipientLabel, value: '+253 $phoneNumber'),
+        if (recipientName != null)
+          (label: l10n.recipientNameLabel, value: recipientName),
+        (label: l10n.priceLabel, value: '${forfait.prix} DJF'),
+        if (forfait.data != null)
+          (label: l10n.internetLabel, value: forfait.data!),
+        (
+          label: l10n.validityLabel,
+          value: translateValidity(forfait.validite, l10n),
+        ),
+        (
+          label: l10n.dateKey,
+          value: DateFormat('dd/MM/yyyy HH:mm').format(at),
+        ),
+      ],
+    );
+  }
 
   @override
   State<ForfaitSuccessScreen> createState() => _ForfaitSuccessScreenState();
@@ -102,23 +137,12 @@ class _ForfaitSuccessScreenState extends State<ForfaitSuccessScreen>
     _redirectTimer.cancel();
     setState(() => _redirectPaused = true);
 
-    Receipt(
-      title: l10n.receiptPurchaseTitle,
-      lines: [
-        (label: l10n.packageLabel, value: widget.forfait.nom),
-        (label: l10n.recipientLabel, value: '+253 ${widget.phoneNumber}'),
-        (label: l10n.priceLabel, value: '${widget.forfait.prix} DJF'),
-        if (widget.forfait.data != null)
-          (label: l10n.internetLabel, value: widget.forfait.data!),
-        (
-          label: l10n.validityLabel,
-          value: translateValidity(widget.forfait.validite, l10n),
-        ),
-        (
-          label: l10n.dateKey,
-          value: DateFormat('dd/MM/yyyy HH:mm').format(_purchasedAt),
-        ),
-      ],
+    ForfaitSuccessScreen.receiptFor(
+      l10n,
+      forfait: widget.forfait,
+      phoneNumber: widget.phoneNumber,
+      recipientName: widget.recipientName,
+      at: _purchasedAt,
     ).share(buttonContext);
   }
 
@@ -251,6 +275,11 @@ class _ForfaitSuccessScreenState extends State<ForfaitSuccessScreen>
                                       _buildDetailRow(l10n.packageLabel, widget.forfait.nom),
                                       _buildDivider(),
                                       _buildDetailRow(l10n.recipientLabel, widget.phoneNumber),
+                                      // Le nom, quand il y en avait un, sur sa propre ligne.
+                                      if (widget.recipientName != null) ...[
+                                        _buildDivider(),
+                                        _buildDetailRow(l10n.recipientNameLabel, widget.recipientName!),
+                                      ],
                                       _buildDivider(),
                                       _buildDetailRow(l10n.priceLabel, '${widget.forfait.prix} DJF'),
                                       _buildDivider(),
@@ -363,12 +392,16 @@ class _ForfaitSuccessScreenState extends State<ForfaitSuccessScreen>
               color: Colors.grey[600],
             ),
           ),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: ResponsiveSize.getFontSize(14),
-              fontWeight: FontWeight.bold,
-              color: AppTheme.dtBlueDark,
+          // Une valeur longue (un nom) passe à la ligne au lieu de déborder.
+          Flexible(
+            child: Text(
+              value,
+              textAlign: TextAlign.end,
+              style: TextStyle(
+                fontSize: ResponsiveSize.getFontSize(14),
+                fontWeight: FontWeight.bold,
+                color: AppTheme.dtBlueDark,
+              ),
             ),
           ),
         ],

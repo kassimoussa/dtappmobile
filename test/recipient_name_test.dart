@@ -408,5 +408,65 @@ void main() {
         expect(find.text('Moi M.'), findsNothing);
       });
     });
+
+    group('contenu des tableaux', () {
+      TransferConfirmationScreen feeTransfer(String number) =>
+          TransferConfirmationScreen(
+            phoneNumber: _owner,
+            recipient: number,
+            amount: 500,
+            transferFee: 25,
+          );
+
+      testWidgets('transfert : « Frais » sans pourcentage, « Montant total »', (
+        tester,
+      ) async {
+        await pump(tester, feeTransfer('77400001'));
+
+        expect(find.text('Frais'), findsOneWidget);
+        expect(find.text('25 DJF'), findsOneWidget);
+        expect(find.textContaining('5%'), findsNothing);
+        expect(find.text('Montant total'), findsOneWidget);
+        expect(find.text('525 DJF'), findsOneWidget);
+        expect(find.text('Total à débiter'), findsNothing);
+      });
+
+      testWidgets('transfert : ni solde actuel ni solde après transfert', (
+        tester,
+      ) async {
+        await pump(tester, feeTransfer('77400002'));
+
+        expect(find.textContaining('Solde'), findsNothing);
+        // Le reste du tableau est intact.
+        expect(find.text('Montant'), findsOneWidget);
+        expect(find.text('500 DJF'), findsOneWidget);
+        expect(find.text('Date'), findsOneWidget);
+      });
+
+      testWidgets('forfait : les soldes y sont toujours', (tester) async {
+        await pump(tester, forfaitScreen('77400003'));
+
+        expect(find.text('Solde actuel'), findsOneWidget);
+        expect(find.text('Nouveau solde'), findsOneWidget);
+      });
+
+      testWidgets('sans nom, ni ligne « Nom » ni séparateur de plus', (
+        tester,
+      ) async {
+        // Même écran avec et sans nom : le nom ajoute une ligne et un
+        // séparateur, pas deux.
+        await pump(tester, forfaitScreen('77400004'));
+        final forfaitSans = find.byType(Divider).evaluate().length;
+        await pump(tester, feeTransfer('77400004'));
+        final transfertSans = find.byType(Divider).evaluate().length;
+        expect(find.text('Nom'), findsNothing);
+
+        _answer = (_) async => _nameResponse('Fatouma H.');
+        await pump(tester, forfaitScreen('77400005'));
+        expect(find.byType(Divider).evaluate().length, forfaitSans + 1);
+        await pump(tester, feeTransfer('77400005'));
+        expect(find.byType(Divider).evaluate().length, transfertSans + 1);
+      });
+    });
   });
 }

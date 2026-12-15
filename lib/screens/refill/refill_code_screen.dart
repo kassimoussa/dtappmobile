@@ -30,6 +30,30 @@ class RefillCodeScreen extends StatefulWidget {
     this.isGift = false,
   });
 
+  /// Reçu à partager. [recipientName] : le nom montré sur l'écran, s'il y en
+  /// avait un (recharge cadeau seulement). Pas de solde sur un reçu.
+  static Receipt receiptFor(
+    AppLocalizations l10n, {
+    required String phoneNumber,
+    String? recipientName,
+    required double amount,
+    required DateTime at,
+  }) {
+    return Receipt(
+      title: l10n.refillTitle,
+      lines: [
+        (label: l10n.toLabel, value: '+253 $phoneNumber'),
+        if (recipientName != null)
+          (label: l10n.recipientNameLabel, value: recipientName),
+        (label: l10n.refillAmount, value: '${amount.toStringAsFixed(0)} DJF'),
+        (
+          label: l10n.dateKey,
+          value: DateFormat('dd/MM/yyyy HH:mm').format(at),
+        ),
+      ],
+    );
+  }
+
   @override
   State<RefillCodeScreen> createState() => _RefillCodeScreenState();
 }
@@ -41,6 +65,9 @@ class _RefillCodeScreenState extends State<RefillCodeScreen> {
   String? _codeError;
   bool _isLoading = false;
   final _attempt = PaymentAttempt();
+  // Nom du destinataire, tel qu'affiché : repris dans le reçu, sans nouvelle
+  // requête au moment du succès.
+  String? _recipientName;
 
   @override
   void initState() {
@@ -109,6 +136,7 @@ class _RefillCodeScreenState extends State<RefillCodeScreen> {
                             if (widget.isGift)
                               RecipientNameBuilder(
                                 number: widget.phoneNumber,
+                                onResolved: (name) => _recipientName = name,
                                 builder: (context, name) => Text(
                                   AppLocalizations.of(
                                     context,
@@ -452,6 +480,7 @@ class _RefillCodeScreenState extends State<RefillCodeScreen> {
     }
     // Heure de la recharge, figée pour que le reçu ne porte pas l'heure du partage.
     final refilledAt = DateTime.now();
+    final recipientName = _recipientName;
 
     showDialog(
       context: context,
@@ -539,24 +568,12 @@ class _RefillCodeScreenState extends State<RefillCodeScreen> {
                     (buttonContext) => TextButton(
                       onPressed: () {
                         final l10n = AppLocalizations.of(buttonContext)!;
-                        Receipt(
-                          title: l10n.refillTitle,
-                          lines: [
-                            (
-                              label: l10n.toLabel,
-                              value: '+253 ${widget.phoneNumber}',
-                            ),
-                            (
-                              label: l10n.refillAmount,
-                              value: '${refillAmount.toStringAsFixed(0)} DJF',
-                            ),
-                            (
-                              label: l10n.dateKey,
-                              value: DateFormat(
-                                'dd/MM/yyyy HH:mm',
-                              ).format(refilledAt),
-                            ),
-                          ],
+                        RefillCodeScreen.receiptFor(
+                          l10n,
+                          phoneNumber: widget.phoneNumber,
+                          recipientName: widget.isGift ? recipientName : null,
+                          amount: refillAmount,
+                          at: refilledAt,
                         ).share(buttonContext);
                       },
                       child: Text(AppLocalizations.of(buttonContext)!.receiptShareAction),

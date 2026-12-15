@@ -168,7 +168,7 @@
     "fromLabel": "De",
     "toLabel": "Vers",
     "amountKey": "Montant",
-    "feesKey": "Frais (5%)",
+    "feesKey": "Frais",
     "totalDebit": "Total à débiter",
     "recipientNameLabel": "Nom",
     "dateKey": "Date",

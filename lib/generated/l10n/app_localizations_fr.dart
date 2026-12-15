@@ -419,7 +419,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get amountKey => 'Montant';
 
   @override
-  String get feesKey => 'Frais (5%)';
+  String get feesKey => 'Frais';
 
   @override
   String get totalDebit => 'Total à débiter';

@@ -110,6 +110,9 @@ class _ForfaitConfirmationScreenState extends State<ForfaitConfirmationScreen>
   }
 
   final _attempt = PaymentAttempt();
+  // Nom du destinataire, tel qu'affiché : repris tel quel dans l'écran de succès
+  // et le reçu, sans nouvelle requête au moment du succès.
+  String? _recipientName;
 
   Future<void> _confirmerAchat() async {
     if (_isLoading) return;
@@ -219,6 +222,7 @@ class _ForfaitConfirmationScreenState extends State<ForfaitConfirmationScreen>
               page: ForfaitSuccessScreen(
                 forfait: widget.forfait,
                 phoneNumber: widget.phoneNumber,
+                recipientName: _recipientName,
                 ancienSolde: widget.soldeActuel,
               ),
             ),
@@ -426,6 +430,7 @@ class _ForfaitConfirmationScreenState extends State<ForfaitConfirmationScreen>
           // Le nom, quand on en connaît un, sur sa propre ligne.
           RecipientNameBuilder(
             number: widget.phoneNumber,
+            onResolved: (name) => _recipientName = name,
             builder: (context, name) => Column(
               children: [
                 _buildDivider(),

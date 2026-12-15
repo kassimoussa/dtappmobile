@@ -15,7 +15,10 @@ class TransferSuccessScreen extends StatefulWidget {
   final String recipient;
   final double amount;
   final double transferFee;
-  final double ancienSolde;
+
+  /// Nom du destinataire montré sur l'écran de confirmation, s'il y en avait
+  /// un : il a sa ligne ici et dans le reçu.
+  final String? recipientName;
 
   const TransferSuccessScreen({
     super.key,
@@ -23,8 +26,45 @@ class TransferSuccessScreen extends StatefulWidget {
     required this.recipient,
     required this.amount,
     required this.transferFee,
-    required this.ancienSolde,
+    this.recipientName,
   });
+
+  /// Reçu à partager. Pas de solde : le reçu se montre à quelqu'un d'autre.
+  static Receipt receiptFor(
+    AppLocalizations l10n, {
+    required String phoneNumber,
+    required String recipient,
+    String? recipientName,
+    required double amount,
+    required double transferFee,
+    required DateTime at,
+  }) {
+    return Receipt(
+      title: l10n.transferTitle,
+      lines: [
+        (label: l10n.fromLabel, value: '+253 $phoneNumber'),
+        (label: l10n.toLabel, value: '+253 $recipient'),
+        if (recipientName != null)
+          (label: l10n.recipientNameLabel, value: recipientName),
+        (
+          label: l10n.transferedAmount,
+          value: '${amount.toStringAsFixed(0)} DJF',
+        ),
+        (
+          label: l10n.transferFees,
+          value: '${transferFee.toStringAsFixed(0)} DJF',
+        ),
+        (
+          label: l10n.totalAmountLabel,
+          value: '${(amount + transferFee).toStringAsFixed(0)} DJF',
+        ),
+        (
+          label: l10n.dateKey,
+          value: DateFormat('dd/MM/yyyy HH:mm').format(at),
+        ),
+      ],
+    );
+  }
 
   @override
   State<TransferSuccessScreen> createState() => _TransferSuccessScreenState();
@@ -99,29 +139,14 @@ class _TransferSuccessScreenState extends State<TransferSuccessScreen>
     _redirectTimer.cancel();
     setState(() => _redirectPaused = true);
 
-    Receipt(
-      title: l10n.transferTitle,
-      lines: [
-        (label: l10n.fromLabel, value: '+253 ${widget.phoneNumber}'),
-        (label: l10n.toLabel, value: '+253 ${widget.recipient}'),
-        (
-          label: l10n.transferedAmount,
-          value: '${widget.amount.toStringAsFixed(0)} DJF',
-        ),
-        (
-          label: l10n.transferFees,
-          value: '${widget.transferFee.toStringAsFixed(0)} DJF',
-        ),
-        (
-          label: l10n.totalDebit,
-          value:
-              '${(widget.amount + widget.transferFee).toStringAsFixed(0)} DJF',
-        ),
-        (
-          label: l10n.dateKey,
-          value: DateFormat('dd/MM/yyyy HH:mm').format(_transferredAt),
-        ),
-      ],
+    TransferSuccessScreen.receiptFor(
+      l10n,
+      phoneNumber: widget.phoneNumber,
+      recipient: widget.recipient,
+      recipientName: widget.recipientName,
+      amount: widget.amount,
+      transferFee: widget.transferFee,
+      at: _transferredAt,
     ).share(buttonContext);
   }
 
@@ -136,9 +161,6 @@ class _TransferSuccessScreenState extends State<TransferSuccessScreen>
   @override
   Widget build(BuildContext context) {
     ResponsiveSize.init(context);
-
-    final nouveauSolde =
-        widget.ancienSolde - widget.amount - widget.transferFee;
 
     return PopScope(
       canPop: false,
@@ -279,7 +301,7 @@ class _TransferSuccessScreenState extends State<TransferSuccessScreen>
                           ),
                           _buildDivider(),
                           _buildDetailRow(
-                            AppLocalizations.of(context)!.totalDebit,
+                            AppLocalizations.of(context)!.totalAmountLabel,
                             '${(widget.amount + widget.transferFee).toStringAsFixed(0)} DJF',
                           ),
                           _buildDivider(),
@@ -287,20 +309,18 @@ class _TransferSuccessScreenState extends State<TransferSuccessScreen>
                             AppLocalizations.of(context)!.toLabel,
                             '+253 ${widget.recipient}',
                           ),
+                          // Le nom, quand il y en avait un, sur sa propre ligne.
+                          if (widget.recipientName != null) ...[
+                            _buildDivider(),
+                            _buildDetailRow(
+                              AppLocalizations.of(context)!.recipientNameLabel,
+                              widget.recipientName!,
+                            ),
+                          ],
                           _buildDivider(),
                           _buildDetailRow(
                             AppLocalizations.of(context)!.dateKey,
                             _getCurrentDate(),
-                          ),
-                          _buildDivider(),
-                          _buildDetailRow(
-                            AppLocalizations.of(context)!
-                                .balanceAfterTransferFormat(
-                                  nouveauSolde.toStringAsFixed(0),
-                                )
-                                .split(':')
-                                .first,
-                            '${nouveauSolde.toStringAsFixed(0)} DJF',
                           ),
                         ],
                       ),
@@ -448,12 +468,16 @@ class _TransferSuccessScreenState extends State<TransferSuccessScreen>
               color: Colors.grey[600],
             ),
           ),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: ResponsiveSize.getFontSize(15),
-              fontWeight: FontWeight.bold,
-              color: AppTheme.dtBlue,
+          // Une valeur longue (un nom) passe à la ligne au lieu de déborder.
+          Flexible(
+            child: Text(
+              value,
+              textAlign: TextAlign.end,
+              style: TextStyle(
+                fontSize: ResponsiveSize.getFontSize(15),
+                fontWeight: FontWeight.bold,
+                color: AppTheme.dtBlue,
+              ),
             ),
           ),
         ],

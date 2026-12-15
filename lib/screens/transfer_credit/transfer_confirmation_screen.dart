@@ -43,11 +43,13 @@ class _TransferConfirmationScreenState extends State<TransferConfirmationScreen>
   bool _isLoading = false;
   final TransferService _transferService = TransferService();
   final _attempt = PaymentAttempt();
+  // Nom du destinataire, tel qu'affiché : repris tel quel dans l'écran de succès
+  // et le reçu, sans nouvelle requête au moment du succès.
+  String? _recipientName;
 
   @override
   Widget build(BuildContext context) {
     ResponsiveSize.init(context);
-    final balanceProvider = context.watch<BalanceProvider>();
 
     return Scaffold(
       backgroundColor: AppTheme.backgroundGrey,
@@ -153,6 +155,7 @@ class _TransferConfirmationScreenState extends State<TransferConfirmationScreen>
                   // Le nom, quand on en connaît un, sur sa propre ligne.
                   RecipientNameBuilder(
                     number: widget.recipient,
+                    onResolved: (name) => _recipientName = name,
                     builder: (context, name) => Column(
                       children: [
                         Divider(
@@ -177,7 +180,7 @@ class _TransferConfirmationScreenState extends State<TransferConfirmationScreen>
                   ),
                   Divider(height: ResponsiveSize.getHeight(AppTheme.spacingL)),
                   _buildDetailRow(
-                    AppLocalizations.of(context)!.totalDebit,
+                    AppLocalizations.of(context)!.totalAmountLabel,
                     '${(widget.amount + widget.transferFee).toStringAsFixed(0)} DJF',
                     isTotal: true,
                   ),
@@ -185,17 +188,6 @@ class _TransferConfirmationScreenState extends State<TransferConfirmationScreen>
                   _buildDetailRow(
                     AppLocalizations.of(context)!.dateKey,
                     _getCurrentDate(),
-                  ),
-                  Divider(height: ResponsiveSize.getHeight(AppTheme.spacingL)),
-                  _buildDetailRow(
-                    'Solde actuel',
-                    '${balanceProvider.solde.toStringAsFixed(0)} DJF',
-                  ),
-                  Divider(height: ResponsiveSize.getHeight(AppTheme.spacingL)),
-                  _buildDetailRow(
-                    'Solde après transfert',
-                    '${(balanceProvider.solde - widget.amount - widget.transferFee).toStringAsFixed(0)} DJF',
-                    isTotal: true,
                   ),
                 ],
               ),
@@ -413,8 +405,8 @@ class _TransferConfirmationScreenState extends State<TransferConfirmationScreen>
                   (context) => TransferSuccessScreen(
                     phoneNumber: widget.phoneNumber,
                     recipient: widget.recipient,
+                    recipientName: _recipientName,
                     amount: widget.amount,
-                    ancienSolde: balanceProvider.solde,
                     transferFee: widget.transferFee,
                   ),
             ),

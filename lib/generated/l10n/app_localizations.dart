@@ -863,7 +863,7 @@ abstract class AppLocalizations {
   /// No description provided for @feesKey.
   ///
   /// In fr, this message translates to:
-  /// **'Frais (5%)'**
+  /// **'Frais'**
   String get feesKey;
 
   /// No description provided for @totalDebit.

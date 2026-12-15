@@ -127,7 +127,7 @@
     "fromLabel": "From",
     "toLabel": "To",
     "amountKey": "Amount",
-    "feesKey": "Fees (5%)",
+    "feesKey": "Fees",
     "totalDebit": "Total to debit",
     "recipientNameLabel": "Name",
     "dateKey": "Date",
